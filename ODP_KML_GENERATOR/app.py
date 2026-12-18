@@ -27,19 +27,17 @@ IDLE_ICON = "https://maps.google.com/mapfiles/kml/paddle/blu-blank.png"
 FULL_ICON = "https://maps.google.com/mapfiles/kml/paddle/red-blank.png"
 
 CST_ICONS = {
-    "👤 Customer": "https://maps.google.com/mapfiles/kml/pal2/icon18.png",
-    "📍 Customer 2": "https://maps.google.com/mapfiles/kml/pal2/icon19.png",
-    "🏠 Customer 3": "https://maps.google.com/mapfiles/kml/pal2/icon20.png",
-    "🔵 Customer 4": "https://maps.google.com/mapfiles/kml/pal2/icon21.png",
-    "🟠 Customer 5": "https://maps.google.com/mapfiles/kml/pal2/icon22.png",
+    "🏠 Rumah": "https://maps.google.com/mapfiles/kml/shapes/homegardenbusiness.png",
+    "👤 Orang": "https://maps.google.com/mapfiles/kml/pal2/icon18.png",
+    "📍 Penanda Customer": "https://maps.google.com/mapfiles/kml/pal2/icon19.png",
 }
 
 # Session state untuk mempertahankan pilihan ikon CST saat Streamlit rerun.
 if "cst_icon_name" not in st.session_state:
-    st.session_state.cst_icon_name = "👤 Customer"
+    st.session_state.cst_icon_name = "🏠 Rumah"
 
 if "cst_icon_url" not in st.session_state:
-    st.session_state.cst_icon_url = CST_ICONS["👤 Customer"]
+    st.session_state.cst_icon_url = CST_ICONS["🏠 Rumah"]
 
 
 # =========================================================
@@ -265,7 +263,7 @@ def pilih_icon_cst():
 # =========================================================
 
 def read_excel_auto_header(uploaded):
-    """Mencari baris header secara otomatis, lalu membaca Excel."""
+    """Mencari header ODP/CST secara otomatis, lalu membaca Excel."""
     uploaded.seek(0)
     raw = pd.read_excel(uploaded, header=None)
 
@@ -273,8 +271,11 @@ def read_excel_auto_header(uploaded):
     for i in range(min(15, len(raw))):
         row_values = raw.iloc[i].astype(str).str.strip().tolist()
 
-        # Header ODP umumnya memiliki Code, Kelurahan, Kecamatan.
-        if {"Code", "Kelurahan", "Kecamatan"}.issubset(set(row_values)):
+        # Kenali format header ODP maupun CST.
+        row_set = set(row_values)
+        odp_header = {"Code", "Kelurahan", "Kecamatan"}.issubset(row_set)
+        cst_header = {"Account No", "Lat", "Long"}.issubset(row_set)
+        if odp_header or cst_header:
             header_index = i
             break
 
@@ -303,12 +304,32 @@ def is_valid_coordinate(value):
         return False
 
 
-def find_coordinate_column(df_read):
-    """Mencari kolom yang berisi koordinat gabungan Lat,Long."""
+def find_coordinate_columns(df_read):
+    """
+    Mendukung dua format:
+    1. Satu kolom gabungan berisi latitude,longitude.
+    2. Dua kolom terpisah bernama Lat dan Long.
+    """
+    normalized = {str(col).strip().lower(): col for col in df_read.columns}
+
+    lat_col = normalized.get("lat") or normalized.get("latitude")
+    lon_col = normalized.get("long") or normalized.get("lon") or normalized.get("longitude")
+
+    if lat_col is not None and lon_col is not None:
+        lat_sample = pd.to_numeric(df_read[lat_col], errors="coerce")
+        lon_sample = pd.to_numeric(df_read[lon_col], errors="coerce")
+        valid = (
+            lat_sample.between(-90, 90)
+            & lon_sample.between(-180, 180)
+        )
+        if valid.any():
+            return {"type": "separate", "lat_col": lat_col, "lon_col": lon_col}
+
     for col in df_read.columns:
         sample = df_read[col].dropna().astype(str).head(100)
         if any(is_valid_coordinate(value) for value in sample):
-            return col
+            return {"type": "combined", "coord_col": col}
+
     return None
 
 
@@ -318,12 +339,12 @@ def clean_folder_value(value):
     return str(value).strip() or "(Kosong)"
 
 
-def make_balloon_description(point_name, status, lat, lon, header_color, row, coord_col):
+def make_balloon_description(point_name, status, lat, lon, header_color, row, coord_cols):
     """Membuat tabel informasi yang tampil saat marker diklik di Google Earth."""
     table_rows = ""
 
     for col in row.index:
-        if col == coord_col:
+        if col in coord_cols:
             continue
 
         value = row[col]
@@ -392,17 +413,30 @@ else:
         st.error("File Excel tidak memiliki data.")
         st.stop()
 
-    coord_col = find_coordinate_column(df)
+    coordinate_info = find_coordinate_columns(df)
 
-    if coord_col is None:
+    if coordinate_info is None:
         st.error(
-            "Kolom koordinat tidak ditemukan. Pastikan ada kolom dengan "
-            "format latitude,longitude, contohnya -6.200000,106.800000."
+            "Koordinat tidak ditemukan. Untuk CST, pastikan tersedia kolom "
+            "'Lat' dan 'Long'. Untuk ODP, bisa menggunakan satu kolom "
+            "gabungan dengan format latitude,longitude."
         )
         st.stop()
 
-    # Kolom koordinat tidak ditawarkan sebagai pilihan folder.
-    folder_columns = [col for col in df.columns if col != coord_col]
+    if coordinate_info["type"] == "separate":
+        coord_cols = {
+            coordinate_info["lat_col"],
+            coordinate_info["lon_col"],
+        }
+        coordinate_label = (
+            f"{coordinate_info['lat_col']} + {coordinate_info['lon_col']}"
+        )
+    else:
+        coord_cols = {coordinate_info["coord_col"]}
+        coordinate_label = str(coordinate_info["coord_col"])
+
+    # Semua kolom data selain koordinat tetap bisa dijadikan folder.
+    folder_columns = [col for col in df.columns if col not in coord_cols]
 
     if not folder_columns:
         st.error("Tidak ada kolom yang dapat digunakan sebagai folder.")
@@ -430,28 +464,50 @@ else:
         st.markdown("---")
         st.caption("PENGATURAN FOLDER")
 
-        default_level_1 = (
-            folder_columns.index("Region") if "Region" in folder_columns else 0
-        )
+        if halaman == "Converter ODP":
+            default_folder_1 = (
+                "Region" if "Region" in folder_columns else folder_columns[0]
+            )
+            default_folder_2 = (
+                "District Name" if "District Name" in folder_columns
+                else "Tidak dipisah"
+            )
+            default_folder_3 = "Tidak dipisah"
+        else:
+            # Default CST: kelompokkan berdasarkan ODP, lalu district,
+            # kemudian kelurahan. Semua pilihan tetap bisa diubah user.
+            default_folder_1 = next(
+                (
+                    col for col in ["ODP Code", "District Name", "Kecamatan"]
+                    if col in folder_columns
+                ),
+                folder_columns[0],
+            )
+            default_folder_2 = (
+                "District Name"
+                if "District Name" in folder_columns
+                and default_folder_1 != "District Name"
+                else "Tidak dipisah"
+            )
+            default_folder_3 = (
+                "Kelurahan"
+                if "Kelurahan" in folder_columns
+                and "Kelurahan" not in [default_folder_1, default_folder_2]
+                else "Tidak dipisah"
+            )
 
         folder1 = st.selectbox(
             "Folder Level 1",
             folder_columns,
-            index=default_level_1,
+            index=folder_columns.index(default_folder_1),
             key=f"{halaman}_folder1",
         )
 
         folder2_options = ["Tidak dipisah"] + folder_columns
-        default_level_2 = (
-            folder2_options.index("District Name")
-            if "District Name" in folder_columns
-            else 0
-        )
-
         folder2 = st.selectbox(
             "Folder Level 2",
             folder2_options,
-            index=default_level_2,
+            index=folder2_options.index(default_folder_2),
             key=f"{halaman}_folder2",
         )
 
@@ -459,7 +515,7 @@ else:
         folder3 = st.selectbox(
             "Folder Level 3",
             folder3_options,
-            index=0,
+            index=folder3_options.index(default_folder_3),
             key=f"{halaman}_folder3",
         )
 
@@ -493,7 +549,7 @@ else:
     # INFORMASI DATA DAN TOMBOL AKSI
     # =====================================================
 
-    st.success(f"📍 Koordinat terdeteksi di kolom: **{coord_col}**")
+    st.success(f"📍 Koordinat terdeteksi di kolom: **{coordinate_label}**")
     st.info(f"📊 Total data yang terbaca: **{len(df):,} baris**")
 
     if halaman == "Converter ODP":
@@ -534,10 +590,18 @@ else:
 
         def create_point(target_folder, row):
             try:
-                coord = str(row[coord_col]).strip()
-                lat_text, lon_text = coord.split(",")
-                lat = float(lat_text.strip())
-                lon = float(lon_text.strip())
+                if coordinate_info["type"] == "separate":
+                    lat = float(pd.to_numeric(
+                        row[coordinate_info["lat_col"]], errors="raise"
+                    ))
+                    lon = float(pd.to_numeric(
+                        row[coordinate_info["lon_col"]], errors="raise"
+                    ))
+                else:
+                    coord = str(row[coordinate_info["coord_col"]]).strip()
+                    lat_text, lon_text = coord.split(",")
+                    lat = float(lat_text.strip())
+                    lon = float(lon_text.strip())
 
                 if not (-90 <= lat <= 90 and -180 <= lon <= 180):
                     raise ValueError("Koordinat di luar rentang")
@@ -586,14 +650,8 @@ else:
             if halaman == "Converter ODP":
                 preferred_names = ["Code", "Name", "ID"]
             else:
-                preferred_names = [
-                    "Customer ID",
-                    "ID Customer",
-                    "ID",
-                    "Nama",
-                    "Name",
-                    "Code",
-                ]
+                # Sesuai format Excel CST: nama titik diambil dari Account No.
+                preferred_names = ["Account No"]
 
             point_name = None
             for name_col in preferred_names:
@@ -617,7 +675,7 @@ else:
                 lon=lon,
                 header_color=header_color,
                 row=row,
-                coord_col=coord_col,
+                coord_cols=coord_cols,
             )
 
             # KML menggunakan urutan longitude, latitude.
