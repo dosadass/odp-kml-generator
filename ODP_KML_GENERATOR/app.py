@@ -33,11 +33,18 @@ CST_ICONS = {
 }
 
 # Session state untuk mempertahankan pilihan ikon CST saat Streamlit rerun.
-if "cst_icon_name" not in st.session_state:
-    st.session_state.cst_icon_name = "🏠 Rumah"
+# Pulihkan pilihan ikon jika session lama masih menyimpan nama ikon versi sebelumnya.
+DEFAULT_CST_ICON = "🏠 Rumah"
 
-if "cst_icon_url" not in st.session_state:
-    st.session_state.cst_icon_url = CST_ICONS["🏠 Rumah"]
+if st.session_state.get("cst_icon_name") not in CST_ICONS:
+    st.session_state.cst_icon_name = DEFAULT_CST_ICON
+
+# Selalu sinkronkan URL dengan nama ikon yang valid.
+st.session_state.cst_icon_url = CST_ICONS[st.session_state.cst_icon_name]
+
+# Selectbox dialog juga bisa menyimpan pilihan lama setelah aplikasi di-update.
+if st.session_state.get("pilihan_icon_cst") not in CST_ICONS:
+    st.session_state.pilihan_icon_cst = st.session_state.cst_icon_name
 
 
 # =========================================================
@@ -227,10 +234,19 @@ st.markdown(
 def pilih_icon_cst():
     st.write("Pilih ikon yang akan digunakan untuk semua titik Customer / CST.")
 
+    icon_options = list(CST_ICONS.keys())
+
+    # Pengaman tambahan agar nama ikon lama tidak menyebabkan ValueError.
+    current_icon = st.session_state.get("cst_icon_name")
+    if current_icon not in icon_options:
+        current_icon = DEFAULT_CST_ICON
+        st.session_state.cst_icon_name = current_icon
+        st.session_state.cst_icon_url = CST_ICONS[current_icon]
+
     pilihan = st.selectbox(
         "Icon Customer",
-        list(CST_ICONS.keys()),
-        index=list(CST_ICONS.keys()).index(st.session_state.cst_icon_name),
+        icon_options,
+        index=icon_options.index(current_icon),
         key="pilihan_icon_cst",
     )
 
