@@ -197,6 +197,17 @@ with st.sidebar:
         label_visibility="collapsed",
     )
 
+    # Garis pemisah setelah bagian Navigasi Utama
+    st.markdown("---")
+
+    if halaman == "Converter ODP":
+        st.info("Status ODP: IDLE (biru) | FULL (merah)")
+    elif halaman == "Converter CST":
+        st.info(f"Ikon Customer aktif: {st.session_state.cst_icon_name}")
+    elif halaman == "Generator Path CST–ODP":
+        st.info("Jalur Customer menuju ODP")
+    elif halaman == "Filter Data ODP & CST":
+        st.info("Filter data berdasarkan ODP acuan")
 
 
 # =========================================================
@@ -710,8 +721,8 @@ elif halaman == "Generator Path CST–ODP":
     if cst_file is None or odp_file is None:
         st.info("Unggah kedua file Excel untuk melanjutkan proses pembuatan jalur.")
 
-        # Tampilkan pengaturan folder sejak awal agar konsisten dengan
-        # Converter ODP dan Converter CST. Pilihan aktif setelah file CST diunggah.
+        # Tampilkan pengaturan dan pratinjau folder sejak awal,
+        # meskipun file Excel belum diunggah.
         with st.sidebar:
             # Garis pembuka bagian Pengaturan Struktur Folder
             st.markdown("---")
@@ -723,6 +734,17 @@ elif halaman == "Generator Path CST–ODP":
                     disabled=True,
                     key=f"path_disabled_folder_{level}",
                 )
+
+            # Garis pemisah sebelum Pratinjau Struktur Folder
+            st.markdown("---")
+            st.markdown("### 👁 Pratinjau Struktur Folder")
+            st.code(
+                "ODP Code\n└── District Name\n    └── Kelurahan\n        └── Account No (garis CST → ODP)",
+                language=None,
+            )
+
+            # Garis penutup setelah Pratinjau Struktur Folder
+            st.markdown("---")
     else:
         try:
             cst_df = read_excel_auto_header(cst_file)
@@ -821,6 +843,8 @@ elif halaman == "Generator Path CST–ODP":
                 index=folder3_options.index(default3), key="path_folder3"
             )
 
+            # Garis pemisah sebelum Pratinjau Struktur Folder
+            st.markdown("---")
             st.markdown("### Pratinjau Struktur Folder")
             preview = [str(folder1)]
             if folder2 != "Tanpa subfolder":
@@ -829,6 +853,9 @@ elif halaman == "Generator Path CST–ODP":
                 preview.append(f"    └── {folder3}")
             preview.append("        └── Account No (garis CST → ODP)")
             st.code("\n".join(preview), language=None)
+
+            # Garis penutup setelah Pratinjau Struktur Folder
+            st.markdown("---")
 
         duplicate_folders = [folder1]
         if folder2 != "Tanpa subfolder":
