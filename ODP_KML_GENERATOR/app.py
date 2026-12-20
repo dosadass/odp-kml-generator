@@ -166,11 +166,11 @@ with st.sidebar:
     )
 
     st.markdown("---")
-    st.caption("MENU CONVERTER")
+    st.caption("MENU UTAMA")
 
     halaman = st.radio(
         "Pilih converter",
-        ["Converter ODP", "Converter CST", "Generator Path CST–ODP", "Filter Data ODP & CST"],
+        ["Filter Data ODP & CST", "Converter ODP", "Converter CST", "Generator Path CST–ODP"],
         key="halaman_converter",
         label_visibility="collapsed",
     )
