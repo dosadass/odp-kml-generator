@@ -816,7 +816,6 @@ elif halaman == "Generator Path CST–ODP":
             default3 = "Tanpa subfolder"
 
         with st.sidebar:
-            st.markdown("---")
             st.caption("PENGATURAN STRUKTUR FOLDER")
             folder1 = st.selectbox(
                 "Tingkat Folder 1", folder_columns,
