@@ -819,9 +819,10 @@ elif halaman == "Generator Path CST–ODP":
             folder3 = st.selectbox(
                 "Tingkat Folder 3", folder3_options,
                 index=folder3_options.index(default3), key="path_folder3"
+            )
             
             st.divider()
-            )
+
 
             st.markdown("### Pratinjau Struktur Folder")
             preview = [str(folder1)]
