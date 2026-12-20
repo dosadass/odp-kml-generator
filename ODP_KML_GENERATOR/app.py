@@ -529,8 +529,13 @@ if halaman == "Filter Data ODP & CST":
                 odp_master_df = map_required_columns(
                     odp_master_df, ODP_OUTPUT_COLUMNS, "Master ODP"
                 )
+                # Master CST mentah juga harus memiliki Account Name.
+                # Kolom ini dipakai untuk melengkapi nilai Account No pada file output.
                 cst_master_df = map_required_columns(
-                    cst_master_df, CST_OUTPUT_COLUMNS, "Master CST"
+                    cst_master_df,
+                    ["Account No", "Account Name", "Status", "District Name", "Kelurahan",
+                     "Kecamatan", "Provider", "Network Partner", "ODP Code", "Coordinate"],
+                    "Master CST",
                 )
 
                 reference_codes = parse_reference_codes(odp_reference_text)
@@ -547,6 +552,27 @@ if halaman == "Filter Data ODP & CST":
                 filtered_cst = cst_master_df[
                     cst_master_df["__match_code"].isin(reference_keys)
                 ].copy()
+
+                # Gabungkan nomor akun dan nama customer untuk nilai kolom Account No output.
+                def format_account_no(account_no, account_name):
+                    def clean_account_part(value):
+                        if pd.isna(value):
+                            return ""
+                        # Hindari hasil seperti 221104049.0 jika Excel membaca nomor sebagai float.
+                        if isinstance(value, float) and value.is_integer():
+                            return str(int(value))
+                        return str(value).strip()
+
+                    number = clean_account_part(account_no)
+                    name = clean_account_part(account_name)
+                    if number and name:
+                        return f"{number} - {name}"
+                    return number or name
+
+                filtered_cst["Account No"] = filtered_cst.apply(
+                    lambda row: format_account_no(row["Account No"], row["Account Name"]),
+                    axis=1,
+                )
 
                 # Pertahankan kolom dan urutan persis seperti format yang diminta.
                 filtered_odp = filtered_odp[ODP_OUTPUT_COLUMNS].drop_duplicates(
