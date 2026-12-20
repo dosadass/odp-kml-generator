@@ -1106,8 +1106,6 @@ else:
         st.info(f"Silakan unggah file Excel untuk menampilkan pengaturan {point_type_label}.")
 
         with st.sidebar:
-            # Garis pembuka Pengaturan Struktur Folder
-            st.markdown("---")
             st.caption("PENGATURAN STRUKTUR FOLDER")
             for level in range(1, 4):
                 st.selectbox(
