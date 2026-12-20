@@ -821,8 +821,6 @@ elif halaman == "Generator Path CST–ODP":
                 index=folder3_options.index(default3), key="path_folder3"
             )
 
-            st.markdown("---")
-
 
             st.markdown("### Pratinjau Struktur Folder")
             preview = [str(folder1)]
