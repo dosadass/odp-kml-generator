@@ -178,10 +178,8 @@ with st.sidebar:
     st.markdown(
         """
         <div style="text-align:center; padding: 8px 0 12px;">
-            <h2 style="margin-bottom:2px;">📍 ODP & CST TOOLS</h2>
             <h2 style="margin-bottom:2px;">📍 District Management</h2>
             <div style="font-size:14px; color:#64748B;">
-                ODP & CST Data Management
                 Converter Excel to KMZ & KML
             </div>
         </div>
@@ -201,14 +199,6 @@ with st.sidebar:
 
     st.markdown("---")
 
-    if halaman == "Converter ODP":
-        st.info("Status ODP: IDLE (biru) | FULL (merah)")
-    elif halaman == "Converter CST":
-        st.info(f"Ikon Customer aktif: {st.session_state.cst_icon_name}")
-    elif halaman == "Generator Path CST–ODP":
-        st.info("Jalur Customer menuju ODP")
-    elif halaman == "Filter Data ODP & CST":
-        st.info("Filter data berdasarkan ODP acuan")
 
 
 # =========================================================
@@ -248,7 +238,6 @@ elif halaman == "Generator Path CST–ODP":
 else:
     page_title = "Filter Data ODP & CST"
     page_description = (
-        "Unggah Master ODP dan Master CST terbaru, masukkan daftar ODP acuan, "
         "Unggah Master ODP dan Master CST terbaru, masukkan daftar ODP Referensi, "
         "kemudian unduh data hasil penyaringan dalam dua file Excel."
     )
@@ -458,7 +447,6 @@ if halaman == "Filter Data ODP & CST":
             <h3 style="margin:0;">2. Unggah Master Data Terbaru</h3>
             <p style="margin:6px 0 0;color:#64748b;">
                 Unggah seluruh data ODP dan CST terbaru dari sistem. Selanjutnya, masukkan
-                ODP acuan yang telah diidentifikasi dari tangkapan layar jalur relokasi.
                 ODP Referensi yang telah diidentifikasi dari tangkapan layar jalur relokasi.
             </p>
         </div>
@@ -476,15 +464,12 @@ if halaman == "Filter Data ODP & CST":
             "Master CST / Customer (Excel)", type=["xlsx", "xls"], key="filter_master_cst"
         )
 
-    st.markdown("### 3. Masukkan Daftar ODP Acuan")
     st.markdown("### 3. Masukkan Daftar ODP Referensi")
     st.caption(
-        "Masukkan daftar ODP acuan, satu kode per baris atau dipisahkan dengan koma. "
         "Masukkan daftar ODP Referensi, satu kode per baris atau dipisahkan dengan koma. "
         "Kode duplikat akan diproses satu kali."
     )
     odp_reference_text = st.text_area(
-        "Daftar ODP Acuan",
         "Daftar ODP Referensi",
         placeholder="Contoh:\nODP-KCG-001\nODP-KCG-015\nODP-KCG-023",
         height=150,
@@ -550,7 +535,6 @@ if halaman == "Filter Data ODP & CST":
         key="run_filter_odp_cst",
     ):
         try:
-            with st.spinner("Membaca data sumber dan mencocokkan ODP acuan..."):
             with st.spinner("Membaca data sumber dan mencocokkan ODP Referensi..."):
                 odp_master_df = read_excel_auto_header(master_odp_file)
                 cst_master_df = read_excel_auto_header(master_cst_file)
@@ -570,7 +554,6 @@ if halaman == "Filter Data ODP & CST":
 
                 reference_codes = parse_reference_codes(odp_reference_text)
                 if not reference_codes:
-                    raise ValueError("Daftar ODP Acuan belum berisi kode yang bisa dibaca.")
                     raise ValueError("Daftar ODP Referensi belum berisi kode yang bisa dibaca.")
 
                 reference_keys = {normalize_filter_code(code) for code in reference_codes}
@@ -662,7 +645,6 @@ if halaman == "Filter Data ODP & CST":
     if result_summary:
         st.markdown("### 4. Hasil Penyaringan Data")
         metric1, metric2, metric3 = st.columns(3)
-        metric1.metric("ODP Acuan", result_summary["reference_count"])
         metric1.metric("ODP Referensi", result_summary["reference_count"])
         metric2.metric("Data ODP", result_summary["odp_count"])
         metric3.metric("Data CST", result_summary["cst_count"])
@@ -689,7 +671,6 @@ if halaman == "Filter Data ODP & CST":
 
         if result_summary["missing_from_master"]:
             st.warning(
-                "ODP acuan berikut tidak ditemukan pada Master ODP: "
                 "ODP Referensi berikut tidak ditemukan pada Master ODP: "
                 + ", ".join(result_summary["missing_from_master"])
             )
@@ -700,8 +681,6 @@ if halaman == "Filter Data ODP & CST":
                 + ", ".join(result_summary["no_customer_codes"])
             )
         st.caption(
-            "Data CST diambil berdasarkan kecocokan kolom ODP Code dengan daftar ODP acuan. "
-            "Baris CST untuk setiap ODP acuan akan ikut diambil seluruhnya."
             "Data CST diambil berdasarkan kecocokan kolom ODP Code dengan daftar ODP Referensi. "
             "Baris CST untuk setiap ODP Referensi akan ikut diambil seluruhnya."
         )
@@ -736,7 +715,6 @@ elif halaman == "Generator Path CST–ODP":
         # Tampilkan pengaturan folder sejak awal agar konsisten dengan
         # Converter ODP dan Converter CST. Pilihan aktif setelah file CST diunggah.
         with st.sidebar:
-            st.markdown("---")
             st.caption("PENGATURAN STRUKTUR FOLDER")
             for level in range(1, 4):
                 st.selectbox(
@@ -854,6 +832,8 @@ elif halaman == "Generator Path CST–ODP":
                 preview.append(f"    └── {folder3}")
             preview.append("        └── Account No (garis CST → ODP)")
             st.code("\n".join(preview), language=None)
+
+            st.divider()
 
         duplicate_folders = [folder1]
         if folder2 != "Tanpa subfolder":
@@ -1251,9 +1231,6 @@ else:
             preview_lines.append(f"        └── {point_type_label}")
 
             st.code("\n".join(preview_lines), language=None)
-
-            # Garis penutup agar bagian pengaturan folder dibatasi garis atas dan bawah.
-            st.markdown("---")
 
         # Peringatan jika pengguna memilih kolom folder yang sama berulang.
         selected_folder_columns = [folder1]
