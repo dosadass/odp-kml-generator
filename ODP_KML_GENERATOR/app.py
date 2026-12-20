@@ -316,7 +316,7 @@ def read_excel_auto_header(uploaded):
         # Kenali format header ODP maupun CST.
         row_set = set(row_values)
         odp_header = {"Code", "Kelurahan", "Kecamatan"}.issubset(row_set)
-        cst_header = {"Account No", "Lat", "Long"}.issubset(row_set)
+        cst_header = {"Account No", "ODP Code", "Coordinate"}.issubset(row_set)
         if odp_header or cst_header:
             header_index = i
             break
@@ -465,11 +465,11 @@ if halaman == "Filter Data ODP & CST":
     ODP_OUTPUT_COLUMNS = [
         "Code", "ODP Owner", "Name", "Kelurahan", "Kecamatan", "City",
         "Region", "District Name", "Ms. Partner Name", "District Region",
-        "Capacity", "Active", "ODC Code", "Lat", "Long", "Create Date",
+        "Capacity", "Active", "ODC Code", "Coordinate", "Create Date",
     ]
     CST_OUTPUT_COLUMNS = [
         "Account No", "Status", "District Name", "Kelurahan", "Kecamatan",
-        "Provider", "Network Partner", "ODP Code", "Lat", "Long",
+        "Provider", "Network Partner", "ODP Code", "Coordinate",
     ]
 
     def normalize_filter_code(value):
@@ -492,13 +492,21 @@ if halaman == "Filter Data ODP & CST":
                 seen.add(normalized)
         return parsed_codes
 
+    def normalize_header(value):
+        # Abaikan BOM, spasi berulang, serta perbedaan kapital dari export sistem.
+        value = str(value).replace("\ufeff", "").strip()
+        return re.sub(r"\s+", " ", value).casefold()
+
     def map_required_columns(df, expected_columns, label):
-        # Pencocokan nama kolom tidak sensitif huruf besar/kecil dan spasi di tepi.
-        lookup = {str(col).strip().casefold(): col for col in df.columns}
-        missing = [col for col in expected_columns if col.casefold() not in lookup]
+        lookup = {normalize_header(col): col for col in df.columns}
+        missing = [col for col in expected_columns if normalize_header(col) not in lookup]
         if missing:
-            raise ValueError(f"Kolom {label} tidak ditemukan: {', '.join(missing)}")
-        rename_map = {lookup[col.casefold()]: col for col in expected_columns}
+            actual = ", ".join(str(col) for col in df.columns)
+            raise ValueError(
+                f"Kolom {label} tidak ditemukan: {', '.join(missing)}. "
+                f"Header yang terbaca dari file: {actual}"
+            )
+        rename_map = {lookup[normalize_header(col)]: col for col in expected_columns}
         return df.rename(columns=rename_map)
 
     both_files_ready = master_odp_file is not None and master_cst_file is not None
@@ -517,43 +525,10 @@ if halaman == "Filter Data ODP & CST":
                 odp_master_df = read_excel_auto_header(master_odp_file)
                 cst_master_df = read_excel_auto_header(master_cst_file)
 
-                odp_required_source_columns = [
-                    col for col in ODP_OUTPUT_COLUMNS if col not in ["Lat", "Long"]
-                ]
+                # File sumber dipakai apa adanya: koordinat tetap satu kolom Coordinate.
                 odp_master_df = map_required_columns(
-                    odp_master_df, odp_required_source_columns, "Master ODP"
+                    odp_master_df, ODP_OUTPUT_COLUMNS, "Master ODP"
                 )
-                # Master ODP menggunakan satu kolom Coordinate, bukan Lat dan Long.
-                coordinate_lookup = {
-                    str(col).strip().casefold(): col for col in odp_master_df.columns
-                }
-                coordinate_col = coordinate_lookup.get("coordinate")
-                if coordinate_col is None:
-                    raise ValueError(
-                        "Kolom Master ODP tidak ditemukan: Coordinate. "
-                        "Pastikan nama kolom koordinat adalah 'Coordinate'."
-                    )
-
-                def split_odp_coordinate(value):
-                    if pd.isna(value):
-                        return (None, None)
-                    raw_value = str(value).strip()
-                    parts = re.split(r"\s*[,;]\s*", raw_value)
-                    if len(parts) != 2:
-                        return (None, None)
-                    try:
-                        lat_value = float(parts[0].strip())
-                        lon_value = float(parts[1].strip())
-                    except (TypeError, ValueError):
-                        return (None, None)
-                    if not (-90 <= lat_value <= 90 and -180 <= lon_value <= 180):
-                        return (None, None)
-                    return (lat_value, lon_value)
-
-                odp_coordinates = odp_master_df[coordinate_col].apply(split_odp_coordinate)
-                odp_master_df["Lat"] = odp_coordinates.apply(lambda pair: pair[0])
-                odp_master_df["Long"] = odp_coordinates.apply(lambda pair: pair[1])
-
                 cst_master_df = map_required_columns(
                     cst_master_df, CST_OUTPUT_COLUMNS, "Master CST"
                 )
