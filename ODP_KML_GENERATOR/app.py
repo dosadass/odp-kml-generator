@@ -206,7 +206,7 @@ with st.sidebar:
     elif halaman == "Generator Path CST–ODP":
         st.info("Jalur Customer menuju ODP")
     elif halaman == "Filter Data ODP & CST":
-        st.info("Filter data berdasarkan ODP acuan")
+        st.info("Filter data berdasarkan ODP ODP Referensi")
 
 
 # =========================================================
@@ -246,7 +246,7 @@ elif halaman == "Generator Path CST–ODP":
 else:
     page_title = "Filter Data ODP & CST"
     page_description = (
-        "Unggah Master ODP dan Master CST terbaru, masukkan daftar ODP acuan, "
+        "Unggah Master ODP dan Master CST terbaru, masukkan daftar ODP ODP Referensi, "
         "kemudian unduh data hasil penyaringan dalam dua file Excel."
     )
     section_title = "1. Unggah Master ODP dan Master CST"
@@ -455,7 +455,7 @@ if halaman == "Filter Data ODP & CST":
             <h3 style="margin:0;">2. Unggah Master Data Terbaru</h3>
             <p style="margin:6px 0 0;color:#64748b;">
                 Unggah seluruh data ODP dan CST terbaru dari sistem. Selanjutnya, masukkan
-                ODP acuan yang telah diidentifikasi dari tangkapan layar jalur relokasi.
+                ODP ODP Referensi yang telah diidentifikasi dari tangkapan layar jalur relokasi.
             </p>
         </div>
         """,
@@ -472,13 +472,13 @@ if halaman == "Filter Data ODP & CST":
             "Master CST / Customer (Excel)", type=["xlsx", "xls"], key="filter_master_cst"
         )
 
-    st.markdown("### 3. Masukkan Daftar ODP Acuan")
+    st.markdown("### 3. Masukkan Daftar ODP ODP Referensi")
     st.caption(
-        "Masukkan daftar ODP acuan, satu kode per baris atau dipisahkan dengan koma. "
+        "Masukkan daftar ODP ODP Referensi, satu kode per baris atau dipisahkan dengan koma. "
         "Kode duplikat akan diproses satu kali."
     )
     odp_reference_text = st.text_area(
-        "Daftar ODP Acuan",
+        "Daftar ODP ODP Referensi",
         placeholder="Contoh:\nODP-KCG-001\nODP-KCG-015\nODP-KCG-023",
         height=150,
         key="filter_odp_reference_text",
@@ -543,7 +543,7 @@ if halaman == "Filter Data ODP & CST":
         key="run_filter_odp_cst",
     ):
         try:
-            with st.spinner("Membaca data sumber dan mencocokkan ODP acuan..."):
+            with st.spinner("Membaca data sumber dan mencocokkan ODP ODP Referensi..."):
                 odp_master_df = read_excel_auto_header(master_odp_file)
                 cst_master_df = read_excel_auto_header(master_cst_file)
 
@@ -562,7 +562,7 @@ if halaman == "Filter Data ODP & CST":
 
                 reference_codes = parse_reference_codes(odp_reference_text)
                 if not reference_codes:
-                    raise ValueError("Daftar ODP Acuan belum berisi kode yang bisa dibaca.")
+                    raise ValueError("Daftar ODP ODP Referensi belum berisi kode yang bisa dibaca.")
 
                 reference_keys = {normalize_filter_code(code) for code in reference_codes}
                 odp_master_df["__match_code"] = odp_master_df["Code"].apply(normalize_filter_code)
@@ -653,7 +653,7 @@ if halaman == "Filter Data ODP & CST":
     if result_summary:
         st.markdown("### 4. Hasil Penyaringan Data")
         metric1, metric2, metric3 = st.columns(3)
-        metric1.metric("ODP Acuan", result_summary["reference_count"])
+        metric1.metric("ODP ODP Referensi", result_summary["reference_count"])
         metric2.metric("Data ODP", result_summary["odp_count"])
         metric3.metric("Data CST", result_summary["cst_count"])
 
@@ -679,7 +679,7 @@ if halaman == "Filter Data ODP & CST":
 
         if result_summary["missing_from_master"]:
             st.warning(
-                "ODP acuan berikut tidak ditemukan pada Master ODP: "
+                "ODP ODP Referensi berikut tidak ditemukan pada Master ODP: "
                 + ", ".join(result_summary["missing_from_master"])
             )
         if result_summary["no_customer_codes"]:
@@ -689,8 +689,8 @@ if halaman == "Filter Data ODP & CST":
                 + ", ".join(result_summary["no_customer_codes"])
             )
         st.caption(
-            "Data CST diambil berdasarkan kecocokan kolom ODP Code dengan daftar ODP acuan. "
-            "Baris CST untuk setiap ODP acuan akan ikut diambil seluruhnya."
+            "Data CST diambil berdasarkan kecocokan kolom ODP Code dengan daftar ODP ODP Referensi. "
+            "Baris CST untuk setiap ODP ODP Referensi akan ikut diambil seluruhnya."
         )
 
 
