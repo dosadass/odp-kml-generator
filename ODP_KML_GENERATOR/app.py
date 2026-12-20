@@ -180,7 +180,7 @@ with st.sidebar:
         <div style="text-align:center; padding: 8px 0 12px;">
             <h2 style="margin-bottom:2px;">📍 District Management</h2>
             <div style="font-size:14px; color:#64748B;">
-                ODP & CST Data Management
+                Converter Excel to KMZ & KML
             </div>
         </div>
         """,
@@ -819,6 +819,8 @@ elif halaman == "Generator Path CST–ODP":
             folder3 = st.selectbox(
                 "Tingkat Folder 3", folder3_options,
                 index=folder3_options.index(default3), key="path_folder3"
+            
+            st.divider()
             )
 
             st.markdown("### Pratinjau Struktur Folder")
