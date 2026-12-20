@@ -197,8 +197,7 @@ with st.sidebar:
         label_visibility="collapsed",
     )
 
-    # Garis pemisah setelah bagian Navigasi Utama
-    st.markdown("---")
+
 
 
 # =========================================================
