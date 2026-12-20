@@ -351,6 +351,7 @@ def find_coordinate_columns(df_read):
     Mendukung dua format:
     1. Satu kolom gabungan berisi latitude,longitude.
     2. Dua kolom terpisah bernama Lat dan Long.
+    3. Kolom gabungan bernama Coordinate (latitude,longitude).
     """
     normalized = {str(col).strip().lower(): col for col in df_read.columns}
 
@@ -516,9 +517,43 @@ if halaman == "Filter Data ODP & CST":
                 odp_master_df = read_excel_auto_header(master_odp_file)
                 cst_master_df = read_excel_auto_header(master_cst_file)
 
+                odp_required_source_columns = [
+                    col for col in ODP_OUTPUT_COLUMNS if col not in ["Lat", "Long"]
+                ]
                 odp_master_df = map_required_columns(
-                    odp_master_df, ODP_OUTPUT_COLUMNS, "Master ODP"
+                    odp_master_df, odp_required_source_columns, "Master ODP"
                 )
+                # Master ODP menggunakan satu kolom Coordinate, bukan Lat dan Long.
+                coordinate_lookup = {
+                    str(col).strip().casefold(): col for col in odp_master_df.columns
+                }
+                coordinate_col = coordinate_lookup.get("coordinate")
+                if coordinate_col is None:
+                    raise ValueError(
+                        "Kolom Master ODP tidak ditemukan: Coordinate. "
+                        "Pastikan nama kolom koordinat adalah 'Coordinate'."
+                    )
+
+                def split_odp_coordinate(value):
+                    if pd.isna(value):
+                        return (None, None)
+                    raw_value = str(value).strip()
+                    parts = re.split(r"\s*[,;]\s*", raw_value)
+                    if len(parts) != 2:
+                        return (None, None)
+                    try:
+                        lat_value = float(parts[0].strip())
+                        lon_value = float(parts[1].strip())
+                    except (TypeError, ValueError):
+                        return (None, None)
+                    if not (-90 <= lat_value <= 90 and -180 <= lon_value <= 180):
+                        return (None, None)
+                    return (lat_value, lon_value)
+
+                odp_coordinates = odp_master_df[coordinate_col].apply(split_odp_coordinate)
+                odp_master_df["Lat"] = odp_coordinates.apply(lambda pair: pair[0])
+                odp_master_df["Long"] = odp_coordinates.apply(lambda pair: pair[1])
+
                 cst_master_df = map_required_columns(
                     cst_master_df, CST_OUTPUT_COLUMNS, "Master CST"
                 )
