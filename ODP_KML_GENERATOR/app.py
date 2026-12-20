@@ -196,6 +196,8 @@ with st.sidebar:
         key="halaman_converter",
         label_visibility="collapsed",
     )
+    st.markdown("---")
+    
 
 
 
