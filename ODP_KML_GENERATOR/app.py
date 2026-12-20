@@ -719,6 +719,19 @@ elif halaman == "Generator Path CST–ODP":
 
     if cst_file is None or odp_file is None:
         st.info("Unggah kedua file Excel untuk melanjutkan proses pembuatan jalur.")
+
+        # Tampilkan pengaturan folder sejak awal agar konsisten dengan
+        # Converter ODP dan Converter CST. Pilihan aktif setelah file CST diunggah.
+        with st.sidebar:
+            st.markdown("---")
+            st.caption("PENGATURAN STRUKTUR FOLDER")
+            for level in range(1, 4):
+                st.selectbox(
+                    f"Folder Level {level}",
+                    ["Unggah file Excel terlebih dahulu"],
+                    disabled=True,
+                    key=f"path_disabled_folder_{level}",
+                )
     else:
         try:
             cst_df = read_excel_auto_header(cst_file)
