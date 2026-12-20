@@ -715,7 +715,6 @@ elif halaman == "Generator Path CST–ODP":
         # Tampilkan pengaturan folder sejak awal agar konsisten dengan
         # Converter ODP dan Converter CST. Pilihan aktif setelah file CST diunggah.
         with st.sidebar:
-            st.markdown("---")
             st.caption("PENGATURAN STRUKTUR FOLDER")
             for level in range(1, 4):
                 st.selectbox(
