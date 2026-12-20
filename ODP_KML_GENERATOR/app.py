@@ -298,9 +298,9 @@ with st.sidebar:
     st.markdown(
         """
         <div style="text-align:center; padding: 8px 0 12px;">
-            <h2 style="margin-bottom:2px;">📍 ODP & CST TOOLS</h2>
+            <h2 style="margin-bottom:2px;">📍 DISTRICT MANAGEMENT</h2>
             <div style="font-size:14px; color:#64748B;">
-                ODP & CST Data Management
+                Converter Excel to KMZ & KML
             </div>
         </div>
         """,
