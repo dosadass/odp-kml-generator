@@ -716,8 +716,6 @@ elif halaman == "Generator Path CST–ODP":
         # Tampilkan pengaturan dan pratinjau folder sejak awal,
         # meskipun file Excel belum diunggah.
         with st.sidebar:
-            # Garis pembuka bagian Pengaturan Struktur Folder
-            st.markdown("---")
             st.caption("PENGATURAN STRUKTUR FOLDER")
             for level in range(1, 4):
                 st.selectbox(
