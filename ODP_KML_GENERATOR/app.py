@@ -496,37 +496,48 @@ if halaman == "Generator Path CST–ODP":
             st.error("Tidak ada kolom CST yang bisa dijadikan folder.")
             st.stop()
 
-        with st.sidebar:
-            st.markdown("---")
-            st.caption("PENGATURAN FOLDER PATH")
-            default1 = "ODP Code" if "ODP Code" in folder_columns else folder_columns[0]
-            default2 = "District Name" if "District Name" in folder_columns else "Tidak dipisah"
-            default3 = "Kelurahan" if "Kelurahan" in folder_columns else "Tidak dipisah"
-            if default2 == default1:
-                default2 = "Tidak dipisah"
-            if default3 in [default1, default2]:
-                default3 = "Tidak dipisah"
+        # Pengaturan folder ditampilkan di halaman utama agar mudah ditemukan.
+        st.markdown("### 📁 Pengaturan Folder Path")
+        st.caption(
+            "Pilih kolom CST yang akan dijadikan susunan folder di Google Earth. "
+            "Folder dibuat bertingkat hingga 3 level."
+        )
+        folder_col1, folder_col2, folder_col3 = st.columns(3)
 
+        default1 = "ODP Code" if "ODP Code" in folder_columns else folder_columns[0]
+        default2 = "District Name" if "District Name" in folder_columns else "Tidak dipisah"
+        default3 = "Kelurahan" if "Kelurahan" in folder_columns else "Tidak dipisah"
+        if default2 == default1:
+            default2 = "Tidak dipisah"
+        if default3 in [default1, default2]:
+            default3 = "Tidak dipisah"
+
+        with folder_col1:
             folder1 = st.selectbox(
                 "Folder Level 1", folder_columns,
                 index=folder_columns.index(default1), key="path_folder1"
             )
-            folder2_options = ["Tidak dipisah"] + folder_columns
+        folder2_options = ["Tidak dipisah"] + folder_columns
+        with folder_col2:
             folder2 = st.selectbox(
                 "Folder Level 2", folder2_options,
                 index=folder2_options.index(default2), key="path_folder2"
             )
-            folder3_options = ["Tidak dipisah"] + folder_columns
+        folder3_options = ["Tidak dipisah"] + folder_columns
+        with folder_col3:
             folder3 = st.selectbox(
                 "Folder Level 3", folder3_options,
                 index=folder3_options.index(default3), key="path_folder3"
             )
-            st.markdown("---")
-            st.caption("PENGATURAN GARIS")
+
+        st.markdown("### 🎨 Pengaturan Garis")
+        line_col1, line_col2 = st.columns(2)
+        with line_col1:
             line_color_choice = st.selectbox(
                 "Warna garis", ["Kuning", "Biru", "Merah", "Hijau", "Putih"],
                 index=0, key="path_line_color"
             )
+        with line_col2:
             line_width = st.slider(
                 "Ketebalan garis", min_value=1, max_value=8, value=3,
                 key="path_line_width"
@@ -544,8 +555,7 @@ if halaman == "Generator Path CST–ODP":
             st.error("Folder Level 3 hanya bisa digunakan jika Folder Level 2 juga dipilih.")
             st.stop()
 
-        with st.sidebar:
-            st.markdown("### 👁 Preview Struktur Path")
+        with st.expander("👁 Preview Struktur Folder Path", expanded=True):
             preview = [str(folder1)]
             if folder2 != "Tidak dipisah":
                 preview.append(f"└── {folder2}")
