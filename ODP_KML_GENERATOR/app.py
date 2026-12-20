@@ -197,8 +197,6 @@ with st.sidebar:
         label_visibility="collapsed",
     )
 
-    st.markdown("---")
-
 
 
 # =========================================================
