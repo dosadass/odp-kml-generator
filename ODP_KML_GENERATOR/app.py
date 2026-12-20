@@ -705,8 +705,9 @@ elif halaman == "Generator Path CST–ODP":
             st.error(f"Gagal membaca Excel: {exc}")
             st.stop()
 
-        cst_required = ["Account No", "ODP Code", "Lat", "Long"]
-        odp_required = ["Code", "Lat", "Long"]
+        # Generator Path menggunakan format output Filter Data: satu kolom Coordinate.
+        cst_required = ["Account No", "ODP Code", "Coordinate"]
+        odp_required = ["Code", "Coordinate"]
         cst_missing = [c for c in cst_required if c not in cst_df.columns]
         odp_missing = [c for c in odp_required if c not in odp_df.columns]
 
@@ -725,10 +726,21 @@ elif halaman == "Generator Path CST–ODP":
                 return ""
             return str(value).strip().upper()
 
-        def parse_lat_lon(lat_value, lon_value):
+        def parse_coordinate(value):
+            """Membaca Coordinate dengan format latitude,longitude."""
+            if pd.isna(value):
+                return None
+            raw = str(value).strip()
+            # Export sistem umumnya memakai koma; titik koma juga diterima.
+            separator = "," if "," in raw else (";" if ";" in raw else None)
+            if separator is None:
+                return None
+            parts = raw.split(separator)
+            if len(parts) != 2:
+                return None
             try:
-                lat = float(pd.to_numeric(lat_value, errors="raise"))
-                lon = float(pd.to_numeric(lon_value, errors="raise"))
+                lat = float(pd.to_numeric(parts[0].strip(), errors="raise"))
+                lon = float(pd.to_numeric(parts[1].strip(), errors="raise"))
                 if not (-90 <= lat <= 90 and -180 <= lon <= 180):
                     return None
                 return lat, lon
@@ -742,7 +754,7 @@ elif halaman == "Generator Path CST–ODP":
             code = normalize_code(odp_row["Code"])
             if not code:
                 continue
-            coords = parse_lat_lon(odp_row["Lat"], odp_row["Long"])
+            coords = parse_coordinate(odp_row["Coordinate"])
             if code in odp_lookup:
                 duplicate_odp_codes.add(code)
                 if odp_lookup[code] is None and coords is not None:
@@ -752,7 +764,7 @@ elif halaman == "Generator Path CST–ODP":
 
         st.markdown("### 3. Pengaturan Folder dan Garis")
         # Folder mengikuti kolom CST agar satu pelanggan tetap berada di grupnya.
-        folder_columns = [c for c in cst_df.columns if c not in ["Lat", "Long"]]
+        folder_columns = [c for c in cst_df.columns if c != "Coordinate"]
         if not folder_columns:
             st.error("Tidak ada kolom CST yang bisa dijadikan folder.")
             st.stop()
@@ -837,7 +849,7 @@ elif halaman == "Generator Path CST–ODP":
         )
         st.caption(
             f"Pencocokan: CST **ODP Code** → Master ODP **Code** | "
-            f"Koordinat CST: **Lat / Long** | Koordinat ODP: **Lat / Long**"
+            f"Koordinat CST: **Coordinate** | Koordinat ODP: **Coordinate**"
         )
 
         col_g, col_p = st.columns(2)
@@ -873,16 +885,16 @@ elif halaman == "Generator Path CST–ODP":
                     unmatched_rows.append({"Account No": account, "ODP Code": cst_row["ODP Code"], "Alasan": "Kode ODP tidak ditemukan"})
                     return
 
-                cst_coords = parse_lat_lon(cst_row["Lat"], cst_row["Long"])
+                cst_coords = parse_coordinate(cst_row["Coordinate"])
                 if cst_coords is None:
                     stats_path["invalid_cst"] += 1
-                    unmatched_rows.append({"Account No": account, "ODP Code": cst_row["ODP Code"], "Alasan": "Koordinat CST tidak valid"})
+                    unmatched_rows.append({"Account No": account, "ODP Code": cst_row["ODP Code"], "Alasan": "Coordinate CST tidak valid (format latitude,longitude)"})
                     return
 
                 odp_coords = odp_lookup[odp_code]
                 if odp_coords is None:
                     stats_path["invalid_odp"] += 1
-                    unmatched_rows.append({"Account No": account, "ODP Code": cst_row["ODP Code"], "Alasan": "Koordinat ODP tidak valid"})
+                    unmatched_rows.append({"Account No": account, "ODP Code": cst_row["ODP Code"], "Alasan": "Coordinate ODP tidak valid (format latitude,longitude)"})
                     return
 
                 cst_lat, cst_lon = cst_coords
