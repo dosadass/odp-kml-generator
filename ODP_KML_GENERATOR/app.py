@@ -313,8 +313,8 @@ with st.sidebar:
     st.caption("NAVIGASI UTAMA")
 
     halaman = st.radio(
-        "Pilih menu",
-        ["Filter Data ODP & CST", "Converter ODP", "Converter CST", "Generator Path CST–ODP"],
+        "Navigasi Menu",
+        ["Filter Data ODP & Customer", "Konversi Data ODP", "Konversi Data Customer", "Generator Jalur Customer–ODP"],
         key="halaman_converter",
         label_visibility="collapsed",
     )
@@ -328,44 +328,44 @@ with st.sidebar:
 # HEADER HALAMAN
 # =========================================================
 
-if halaman == "Converter ODP":
+if halaman == "Konversi Data ODP":
     page_title = "Konversi Data ODP ke KML / KMZ"
     page_description = (
         "Mengonversi data ODP dari Excel menjadi file KML atau KMZ "
         "yang dapat digunakan pada Google Earth."
     )
-    section_title = "1. Unggah File Excel ODP"
-    upload_label = "Unggah file Excel Master ODP"
+    section_title = "1. Unggah Data Excel ODP"
+    upload_label = "Unggah Data Excel Master ODP"
     output_prefix = "ODP_Master"
     point_type_label = "ODP"
-elif halaman == "Converter CST":
+elif halaman == "Konversi Data Customer":
     page_title = "Konversi Data Customer ke KML / KMZ"
     page_description = (
         "Mengonversi data Customer (CST) dari Excel menjadi file KML atau KMZ "
         "yang dapat digunakan pada Google Earth."
     )
-    section_title = "1. Unggah File Excel CST"
-    upload_label = "Unggah file Excel Master CST"
+    section_title = "1. Unggah Data Excel CST"
+    upload_label = "Unggah Data Excel Master CST"
     output_prefix = "CST_Master"
     point_type_label = "Customer / CST"
-elif halaman == "Generator Path CST–ODP":
+elif halaman == "Generator Jalur Customer–ODP":
     page_title = "Generator Jalur CST–ODP"
     page_description = (
         "Mencocokkan ODP Code pada data CST dengan Code pada Master ODP, "
         "kemudian membentuk jalur dari koordinat Customer menuju ODP pada Google Earth."
     )
     section_title = "1. Unggah Data CST dan Master ODP"
-    upload_label = "Unggah file Excel CST"
+    upload_label = "Unggah Data Excel CST"
     output_prefix = "Path_CST_ODP"
     point_type_label = "Path CST–ODP"
 else:
-    page_title = "Filter Data ODP & CST"
+    page_title = "Filter Data ODP & Customer"
     page_description = (
         "Unggah Master ODP dan Master CST terbaru, masukkan daftar ODP Referensi, "
         "kemudian unduh data hasil penyaringan dalam dua file Excel."
     )
     section_title = "1. Unggah Master ODP dan Master CST"
-    upload_label = "Unggah file Excel"
+    upload_label = "Unggah Data Excel"
     output_prefix = "Data_Filter"
     point_type_label = "Data ODP & CST"
 
@@ -560,10 +560,10 @@ def make_balloon_description(point_name, status, lat, lon, header_color, row, co
 
 
 # =========================================================
-# GENERATOR PATH CST–ODP
+# Generator Jalur Customer–ODP
 # =========================================================
 
-if halaman == "Filter Data ODP & CST":
+if halaman == "Filter Data ODP & Customer":
     st.markdown(
         """
         <div class="section-card">
@@ -809,7 +809,7 @@ if halaman == "Filter Data ODP & CST":
         )
 
 
-elif halaman == "Generator Path CST–ODP":
+elif halaman == "Generator Jalur Customer–ODP":
     st.markdown(
         """
         <div class="section-card">
@@ -833,7 +833,7 @@ elif halaman == "Generator Path CST–ODP":
         )
 
     if cst_file is None or odp_file is None:
-        st.info("Unggah kedua file Excel untuk melanjutkan proses pembuatan jalur.")
+        st.info("Unggah kedua file Excel untuk memulai proses pembuatan jalur.")
 
         # Tampilkan pengaturan dan pratinjau folder sejak awal,
         # meskipun file Excel belum diunggah.
@@ -842,7 +842,7 @@ elif halaman == "Generator Path CST–ODP":
             for level in range(1, 4):
                 st.selectbox(
                     f"Folder Level {level}",
-                    ["Unggah file Excel terlebih dahulu"],
+                    ["Unggah Data Excel terlebih dahulu"],
                     disabled=True,
                     key=f"path_disabled_folder_{level}",
                 )
@@ -922,7 +922,7 @@ elif halaman == "Generator Path CST–ODP":
             else:
                 odp_lookup[code] = coords
 
-        # Folder Path ditampilkan di sidebar agar konsisten dengan Converter ODP/CST.
+        # Folder Path ditampilkan di sidebar agar konsisten dengan Konversi Data ODP/CST.
         folder_columns = [c for c in cst_df.columns if c != "Coordinate"]
         if not folder_columns:
             st.error("Tidak terdapat kolom CST yang dapat digunakan sebagai folder.")
@@ -939,17 +939,17 @@ elif halaman == "Generator Path CST–ODP":
         with st.sidebar:
             st.caption("PENGATURAN STRUKTUR FOLDER")
             folder1 = st.selectbox(
-                "Tingkat Folder 1", folder_columns,
+                "Level Folder 1", folder_columns,
                 index=folder_columns.index(default1), key="path_folder1"
             )
             folder2_options = ["Tanpa subfolder"] + folder_columns
             folder2 = st.selectbox(
-                "Tingkat Folder 2", folder2_options,
+                "Level Folder 2", folder2_options,
                 index=folder2_options.index(default2), key="path_folder2"
             )
             folder3_options = ["Tanpa subfolder"] + folder_columns
             folder3 = st.selectbox(
-                "Tingkat Folder 3", folder3_options,
+                "Level Folder 3", folder3_options,
                 index=folder3_options.index(default3), key="path_folder3"
             )
 
@@ -973,10 +973,10 @@ elif halaman == "Generator Path CST–ODP":
         if folder3 != "Tanpa subfolder":
             duplicate_folders.append(folder3)
         if len(duplicate_folders) != len(set(duplicate_folders)):
-            st.error("Kolom yang sama tidak dapat digunakan pada lebih dari satu tingkat folder.")
+            st.error("Kolom yang sama tidak dapat digunakan pada lebih dari satu Level Folder.")
             st.stop()
         if folder2 == "Tanpa subfolder" and folder3 != "Tanpa subfolder":
-            st.error("Tingkat Folder 3 hanya dapat digunakan apabila Tingkat Folder 2 telah dipilih.")
+            st.error("Level Folder 3 hanya dapat digunakan apabila Level Folder 2 telah dipilih.")
             st.stop()
 
         st.markdown("### 3. Pengaturan Tampilan Jalur")
@@ -998,10 +998,10 @@ elif halaman == "Generator Path CST–ODP":
         if folder3 != "Tanpa subfolder":
             duplicate_folders.append(folder3)
         if len(duplicate_folders) != len(set(duplicate_folders)):
-            st.error("Kolom yang sama tidak dapat digunakan pada lebih dari satu tingkat folder.")
+            st.error("Kolom yang sama tidak dapat digunakan pada lebih dari satu Level Folder.")
             st.stop()
         if folder2 == "Tanpa subfolder" and folder3 != "Tanpa subfolder":
-            st.error("Tingkat Folder 3 hanya dapat digunakan apabila Tingkat Folder 2 telah dipilih.")
+            st.error("Level Folder 3 hanya dapat digunakan apabila Level Folder 2 telah dipilih.")
             st.stop()
 
 
@@ -1013,7 +1013,7 @@ elif halaman == "Generator Path CST–ODP":
             "Putih": "ffffffff",
         }
         st.success(
-            f"Jumlah data CST: {len(cst_df):,} baris | Jumlah data Master ODP: {len(odp_df):,} baris"
+            f"Total Data Customer: {len(cst_df):,} baris | Total Data Master ODP: {len(odp_df):,} baris"
         )
         st.caption(
             f"Pencocokan: CST **ODP Code** → Master ODP **Code** | "
@@ -1050,7 +1050,7 @@ elif halaman == "Generator Path CST–ODP":
                     return
                 if odp_code not in odp_lookup:
                     stats_path["unmatched"] += 1
-                    unmatched_rows.append({"Account No": account, "ODP Code": cst_row["ODP Code"], "Alasan": "Kode ODP tidak ditemukan"})
+                    unmatched_rows.append({"Account No": account, "ODP Code": cst_row["ODP Code"], "Alasan": "Kode ODP Tidak Terdaftar"})
                     return
 
                 cst_coords = parse_coordinate(cst_row["Coordinate"])
@@ -1126,10 +1126,10 @@ elif halaman == "Generator Path CST–ODP":
 
             st.markdown("### 4. Hasil Pembuatan Jalur")
             m1, m2, m3, m4 = st.columns(4)
-            m1.metric("Jalur berhasil dibuat", f"{stats_path['success']:,}")
-            m2.metric("ODP tidak ditemukan", f"{stats_path['unmatched']:,}")
-            m3.metric("Koordinat CST invalid", f"{stats_path['invalid_cst']:,}")
-            m4.metric("Koordinat ODP invalid", f"{stats_path['invalid_odp']:,}")
+            m1.metric("Jalur Berhasil Dibuat", f"{stats_path['success']:,}")
+            m2.metric("ODP Tidak Ditemukan", f"{stats_path['unmatched']:,}")
+            m3.metric("Koordinat Customer Tidak Valid", f"{stats_path['invalid_cst']:,}")
+            m4.metric("Koordinat ODP Tidak Valid", f"{stats_path['invalid_odp']:,}")
             if stats_path["empty_code"]:
                 st.warning(f"{stats_path['empty_code']:,} baris tidak memiliki ODP Code.")
             if duplicate_odp_codes:
@@ -1161,7 +1161,7 @@ elif halaman == "Generator Path CST–ODP":
                     )
 
             if unmatched_rows:
-                with st.expander("Lihat Data yang Tidak Berhasil Dibuat Menjadi Jalur"):
+                with st.expander("Lihat Data Customer yang Gagal Dibuatkan Jalur"):
                     st.dataframe(pd.DataFrame(unmatched_rows), use_container_width=True)
 
             if publish_path:
@@ -1194,7 +1194,7 @@ elif halaman == "Generator Path CST–ODP":
                         payload["sha"] = sha
                     response = requests.put(url, headers=headers, json=payload, timeout=60)
                     if response.status_code in (200, 201):
-                        st.success(f"Publikasi berhasil: {github_path}")
+                        st.success(f"Publikasi Berhasil: {github_path}")
                     else:
                         st.error(f"Publikasi gagal: {response.status_code} - {response.text}")
                 except KeyError as exc:
@@ -1216,14 +1216,14 @@ else:
     )
 
     if uploaded_file is None:
-        st.info(f"Silakan unggah file Excel untuk menampilkan pengaturan {point_type_label}.")
+        st.info(f"Silakan Unggah Data Excel untuk menampilkan pengaturan {point_type_label}.")
 
         with st.sidebar:
             st.caption("PENGATURAN STRUKTUR FOLDER")
             for level in range(1, 4):
                 st.selectbox(
                     f"Folder Level {level}",
-                    ["Unggah file Excel terlebih dahulu"],
+                    ["Unggah Data Excel terlebih dahulu"],
                     disabled=True,
                     key=f"disabled_folder_{level}",
                 )
@@ -1231,7 +1231,7 @@ else:
             # Garis pemisah dan pratinjau awal sebelum file diunggah
             st.markdown("---")
             st.markdown("### 👁 Pratinjau Struktur Folder")
-            if halaman == "Converter ODP":
+            if halaman == "Konversi Data ODP":
                 initial_preview = (
                     "Region\n└── District Name\n    └── Nama ODP"
                 )
@@ -1288,7 +1288,7 @@ else:
         # PENGATURAN CST
         # =====================================================
 
-        if halaman == "Converter CST":
+        if halaman == "Konversi Data Customer":
             col_info, col_button = st.columns([3, 1])
 
             with col_info:
@@ -1305,7 +1305,7 @@ else:
         with st.sidebar:
             st.caption("PENGATURAN STRUKTUR FOLDER")
 
-            if halaman == "Converter ODP":
+            if halaman == "Konversi Data ODP":
                 default_folder_1 = (
                     "Region" if "Region" in folder_columns else folder_columns[0]
                 )
@@ -1338,7 +1338,7 @@ else:
                 )
 
             folder1 = st.selectbox(
-                "Tingkat Folder 1",
+                "Level Folder 1",
                 folder_columns,
                 index=folder_columns.index(default_folder_1),
                 key=f"{halaman}_folder1",
@@ -1346,7 +1346,7 @@ else:
 
             folder2_options = ["Tanpa subfolder"] + folder_columns
             folder2 = st.selectbox(
-                "Tingkat Folder 2",
+                "Level Folder 2",
                 folder2_options,
                 index=folder2_options.index(default_folder_2),
                 key=f"{halaman}_folder2",
@@ -1354,7 +1354,7 @@ else:
 
             folder3_options = ["Tanpa subfolder"] + folder_columns
             folder3 = st.selectbox(
-                "Tingkat Folder 3",
+                "Level Folder 3",
                 folder3_options,
                 index=folder3_options.index(default_folder_3),
                 key=f"{halaman}_folder3",
@@ -1397,14 +1397,14 @@ else:
         st.success(f"📍 Kolom koordinat teridentifikasi: **{coordinate_label}**")
         st.info(f"📊 Total data yang terbaca: **{len(df):,} baris**")
 
-        if halaman == "Converter ODP":
+        if halaman == "Konversi Data ODP":
             st.info("Status ODP: IDLE (biru) | FULL (merah)")
 
         col_generate, col_publish = st.columns(2)
 
         with col_generate:
             generate = st.button(
-                "🚀 Buat File KML dan KMZ",
+                "🚀 Generate KML & KMZ",
                 use_container_width=True,
                 key=f"{halaman}_generate",
             )
@@ -1458,7 +1458,7 @@ else:
                 # STATUS DAN ICON
                 # ---------------------------------------------
 
-                if halaman == "Converter ODP":
+                if halaman == "Konversi Data ODP":
                     if "Capacity" in df.columns and "Active" in df.columns:
                         capacity = pd.to_numeric(row["Capacity"], errors="coerce")
                         active = pd.to_numeric(row["Active"], errors="coerce")
@@ -1492,7 +1492,7 @@ else:
                 # NAMA TITIK
                 # ---------------------------------------------
 
-                if halaman == "Converter ODP":
+                if halaman == "Konversi Data ODP":
                     preferred_names = ["Code", "Name", "ID"]
                 else:
                     # Sesuai format Excel CST: nama titik diambil dari Account No.
@@ -1594,7 +1594,7 @@ else:
             left, right = st.columns([1.05, 1])
 
             with left:
-                st.subheader("2. Hasil Pembuatan File")
+                st.subheader("2. Hasil Generate File")
                 st.success("Pembuatan file berhasil diselesaikan.")
 
                 metric1, metric2, metric3 = st.columns(3)
@@ -1614,7 +1614,7 @@ else:
                     st.markdown(
                         f"""
                         <div class="metric-card">
-                            <p>Data Tidak Diproses</p>
+                            <p>Data Gagal Diproses</p>
                             <h1>{stats['skipped']:,}</h1>
                         </div>
                         """,
@@ -1633,11 +1633,11 @@ else:
                     )
 
                 st.success(
-                    f"File berhasil dibuat. Total titik: {stats['total']:,}, "
+                    f"File Berhasil Dibuat. Total titik: {stats['total']:,}, "
                     f"tidak diproses: {stats['skipped']:,}."
                 )
 
-                if halaman == "Converter ODP":
+                if halaman == "Konversi Data ODP":
                     st.caption(
                         f"Rincian status ODP: {stats['idle']:,} IDLE dan "
                         f"{stats['full']:,} FULL."
@@ -1674,7 +1674,7 @@ else:
             # =================================================
 
             with right:
-                st.subheader("3. Informasi Publikasi")
+                st.subheader("3. Detail Publikasi")
 
                 if publish:
                     try:
@@ -1731,7 +1731,7 @@ else:
                         )
 
                         if response.status_code in (200, 201):
-                            st.success("✔ Publikasi berhasil!")
+                            st.success("✔ Publikasi Berhasil!")
 
                             st.markdown(
                                 f"""
@@ -1790,6 +1790,6 @@ else:
                         st.error(f"Terjadi kesalahan saat publikasi: {exc}")
                 else:
                     st.info(
-                        "File berhasil dibuat. Pilih **Publikasikan ke GitHub** "
+                        "File Berhasil Dibuat. Pilih **Publikasikan ke GitHub** "
                         "jika ingin memperbarui file di repository."
                     )
