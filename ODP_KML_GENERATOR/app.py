@@ -833,6 +833,8 @@ elif halaman == "Generator Path CST–ODP":
             preview.append("        └── Account No (garis CST → ODP)")
             st.code("\n".join(preview), language=None)
 
+            st.divider()
+
         duplicate_folders = [folder1]
         if folder2 != "Tanpa subfolder":
             duplicate_folders.append(folder2)
