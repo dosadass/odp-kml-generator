@@ -196,10 +196,18 @@ with st.sidebar:
         key="halaman_converter",
         label_visibility="collapsed",
     )
+
+    # Garis pemisah setelah bagian Navigasi Utama
     st.markdown("---")
-    
 
-
+    if halaman == "Converter ODP":
+        st.info("Status ODP: IDLE (biru) | FULL (merah)")
+    elif halaman == "Converter CST":
+        st.info(f"Ikon Customer aktif: {st.session_state.cst_icon_name}")
+    elif halaman == "Generator Path CST–ODP":
+        st.info("Jalur Customer menuju ODP")
+    elif halaman == "Filter Data ODP & CST":
+        st.info("Filter data berdasarkan ODP acuan")
 
 
 # =========================================================
@@ -1190,7 +1198,6 @@ else:
         # =====================================================
 
         with st.sidebar:
-            st.markdown("---")
             st.caption("PENGATURAN STRUKTUR FOLDER")
 
             if halaman == "Converter ODP":
