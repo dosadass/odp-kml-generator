@@ -182,7 +182,7 @@ with st.sidebar:
         <div style="text-align:center; padding: 8px 0 12px;">
             <h2 style="margin-bottom:2px;">📍 DISTRICT MANAGEMENT</h2>
             <div style="font-size:14px; color:#64748B;">
-                Converter Excel to KMZ 
+                Converter Excel to KMZ & KML
             </div>
         </div>
         """,
