@@ -187,7 +187,6 @@ with st.sidebar:
         unsafe_allow_html=True,
     )
 
-    st.markdown("---")
     st.caption("NAVIGASI UTAMA")
 
     halaman = st.radio(
