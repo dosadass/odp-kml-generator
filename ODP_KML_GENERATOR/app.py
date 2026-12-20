@@ -1,6 +1,8 @@
 import base64
 import html
 import io
+import json
+import re
 import zipfile
 from datetime import datetime
 
@@ -168,7 +170,7 @@ with st.sidebar:
 
     halaman = st.radio(
         "Pilih converter",
-        ["Converter ODP", "Converter CST", "Generator Path CST–ODP"],
+        ["Converter ODP", "Converter CST", "Generator Path CST–ODP", "Deteksi ODP Relokasi"],
         key="halaman_converter",
         label_visibility="collapsed",
     )
@@ -179,8 +181,10 @@ with st.sidebar:
         st.info("🔵 IDLE = Biru  |  🔴 FULL = Merah")
     elif halaman == "Converter CST":
         st.info(f"Ikon CST aktif: {st.session_state.cst_icon_name}")
-    else:
+    elif halaman == "Generator Path CST–ODP":
         st.info("Garis Customer → ODP")
+    else:
+        st.info("AI + koreksi manual ODP dari screenshot")
 
 
 # =========================================================
@@ -207,7 +211,7 @@ elif halaman == "Converter CST":
     upload_label = "Upload file Excel Customer / CST terbaru"
     output_prefix = "CST_Master"
     point_type_label = "Customer / CST"
-else:
+elif halaman == "Generator Path CST–ODP":
     page_title = "Generator Path CST–ODP"
     page_description = (
         "Mencocokkan ODP Code dari Excel CST dengan Code pada Master ODP, "
@@ -217,6 +221,16 @@ else:
     upload_label = "Upload file Excel CST"
     output_prefix = "Path_CST_ODP"
     point_type_label = "Path CST–ODP"
+else:
+    page_title = "Deteksi ODP Relokasi"
+    page_description = (
+        "Upload screenshot jalur relokasi untuk mendeteksi ODP terdekat, "
+        "lalu koreksi dan lengkapi hasilnya secara manual."
+    )
+    section_title = "1. Upload Screenshot Jalur Relokasi"
+    upload_label = "Upload screenshot"
+    output_prefix = "ODP_Relokasi"
+    point_type_label = "ODP Relokasi"
 
 st.markdown(
     f"""
@@ -411,7 +425,238 @@ def make_balloon_description(point_name, status, lat, lon, header_color, row, co
 # GENERATOR PATH CST–ODP
 # =========================================================
 
-if halaman == "Generator Path CST–ODP":
+if halaman == "Deteksi ODP Relokasi":
+    st.markdown(
+        """
+        <div class="section-card">
+            <h3 style="margin:0;">2. Deteksi ODP Terdekat dari Jalur</h3>
+            <p style="margin:6px 0 0;color:#64748b;">
+                AI akan mencari kode ODP yang terlihat paling dekat atau terkena jalur relokasi.
+                Periksa kembali hasilnya sebelum digunakan.
+            </p>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+    # API key dapat disimpan di Streamlit Secrets sebagai OPENAI_API_KEY.
+    configured_key = ""
+    try:
+        configured_key = st.secrets.get("OPENAI_API_KEY", "")
+    except Exception:
+        configured_key = ""
+
+    with st.expander("⚙️ Pengaturan AI", expanded=not bool(configured_key)):
+        if configured_key:
+            st.success("API key ditemukan dari Streamlit Secrets.")
+            api_key_override = st.text_input(
+                "Ganti API key (opsional)", type="password",
+                help="Kosongkan jika ingin memakai API key dari Streamlit Secrets.",
+                key="relokasi_api_key_override",
+            )
+            api_key = api_key_override.strip() or configured_key
+        else:
+            st.warning(
+                "Masukkan OpenAI API key untuk mengaktifkan deteksi otomatis. "
+                "Tanpa API key, lu tetap bisa menambahkan dan mengelola ODP secara manual."
+            )
+            api_key = st.text_input(
+                "OpenAI API key", type="password", key="relokasi_api_key_input"
+            ).strip()
+        model_name = st.text_input(
+            "Model Vision", value="gpt-4.1-mini", key="relokasi_model_name",
+            help="Gunakan model OpenAI yang mendukung input gambar melalui Responses API."
+        ).strip() or "gpt-4.1-mini"
+
+    screenshots = st.file_uploader(
+        "📷 Upload satu atau beberapa screenshot Google Earth",
+        type=["png", "jpg", "jpeg", "webp"],
+        accept_multiple_files=True,
+        key="relokasi_screenshots",
+    )
+
+    if "relokasi_rows" not in st.session_state:
+        st.session_state.relokasi_rows = []
+
+    def normalize_odp_code(value):
+        if pd.isna(value):
+            return ""
+        return re.sub(r"\s+", "", str(value)).strip().upper()
+
+    def add_detected_codes(codes, source="AI"):
+        existing = {normalize_odp_code(row.get("Kode ODP", "")) for row in st.session_state.relokasi_rows}
+        for item in codes:
+            if isinstance(item, str):
+                code, note = item, ""
+            else:
+                code = item.get("kode_odp", item.get("code", ""))
+                note = item.get("alasan", item.get("catatan", ""))
+            code = str(code or "").strip()
+            normalized = normalize_odp_code(code)
+            if normalized and normalized not in existing:
+                st.session_state.relokasi_rows.append({
+                    "Kode ODP": code,
+                    "Sumber": source,
+                    "Catatan": str(note or ""),
+                })
+                existing.add(normalized)
+
+    if screenshots:
+        st.caption(f"{len(screenshots)} screenshot dipilih.")
+        preview_cols = st.columns(min(3, len(screenshots)))
+        for idx, shot in enumerate(screenshots):
+            with preview_cols[idx % len(preview_cols)]:
+                st.image(shot, caption=shot.name, use_container_width=True)
+
+    if st.button(
+        "🤖 Deteksi ODP Terdekat dengan AI",
+        type="primary", use_container_width=True,
+        disabled=(not screenshots or not api_key),
+        key="run_ai_relokasi",
+    ):
+        prompt = (
+            "Analisis screenshot Google Earth yang diberikan. Ada jalur relokasi yang tampak "
+            "sebagai garis/track berwarna. Tugasmu hanya mengambil kode/nama ODP yang "
+            "posisinya paling dekat dengan jalur tersebut atau tampak terkena/dipotong jalur. "
+            "JANGAN mengambil semua ODP yang terlihat di layar jika letaknya jauh dari jalur. "
+            "Baca label seakurat mungkin; jangan mengarang kode yang tidak terbaca. "
+            "Jika ragu, jangan masukkan. Kembalikan JSON valid saja dengan format: "
+            '{"odp":[{"kode_odp":"ODP-...","alasan":"dekat/terkena jalur"}],'
+            '"catatan":"..."}. Jika tidak ada yang dapat dipastikan, odp harus array kosong.'
+        )
+        try:
+            all_codes = []
+            notes = []
+            progress = st.progress(0, text="Menyiapkan screenshot...")
+            for idx, shot in enumerate(screenshots):
+                mime = shot.type or "image/jpeg"
+                encoded = base64.b64encode(shot.getvalue()).decode("utf-8")
+                payload = {
+                    "model": model_name,
+                    "store": False,
+                    "input": [{
+                        "role": "user",
+                        "content": [
+                            {"type": "input_text", "text": prompt},
+                            {"type": "input_image", "image_url": f"data:{mime};base64,{encoded}", "detail": "high"},
+                        ],
+                    }],
+                }
+                response = requests.post(
+                    "https://api.openai.com/v1/responses",
+                    headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"},
+                    json=payload, timeout=180,
+                )
+                if response.status_code != 200:
+                    raise RuntimeError(f"API gagal untuk {shot.name}: {response.status_code} - {response.text[:1000]}")
+                result = response.json()
+                output_text = ""
+                for output_item in result.get("output", []):
+                    if output_item.get("type") == "message":
+                        for content_item in output_item.get("content", []):
+                            if content_item.get("type") == "output_text":
+                                output_text += content_item.get("text", "")
+                if not output_text:
+                    raise RuntimeError(f"AI tidak mengembalikan teks untuk {shot.name}.")
+                cleaned = re.sub(r"^```(?:json)?\s*|\s*```$", "", output_text.strip(), flags=re.I)
+                parsed = json.loads(cleaned)
+                all_codes.extend(parsed.get("odp", []))
+                if parsed.get("catatan"):
+                    notes.append(f"{shot.name}: {parsed['catatan']}")
+                progress.progress((idx + 1) / len(screenshots), text=f"Memproses {idx + 1}/{len(screenshots)} screenshot...")
+            add_detected_codes(all_codes, "AI")
+            st.session_state.relokasi_ai_notes = notes
+            st.success(f"Deteksi selesai. {len(all_codes)} kandidat ODP terbaca sebelum pengecekan duplikat.")
+        except Exception as exc:
+            st.error(f"Deteksi AI gagal: {exc}")
+
+    if st.session_state.get("relokasi_ai_notes"):
+        with st.expander("Catatan hasil analisis AI"):
+            for note in st.session_state.relokasi_ai_notes:
+                st.write("- " + note)
+
+    st.markdown("### ➕ Tambah ODP Manual")
+    manual_col, add_col = st.columns([4, 1])
+    with manual_col:
+        manual_code = st.text_input(
+            "Kode ODP yang terlewat", placeholder="Contoh: ODP-KCG-029",
+            key="relokasi_manual_code",
+        )
+    with add_col:
+        st.write("")
+        st.write("")
+        add_manual = st.button("+ Tambah", use_container_width=True, key="add_manual_relokasi")
+    if add_manual:
+        code = manual_code.strip()
+        if not code:
+            st.warning("Masukkan kode ODP terlebih dahulu.")
+        elif normalize_odp_code(code) in {normalize_odp_code(row.get("Kode ODP", "")) for row in st.session_state.relokasi_rows}:
+            st.warning("Kode ODP tersebut sudah ada di daftar.")
+        else:
+            st.session_state.relokasi_rows.append({"Kode ODP": code, "Sumber": "Manual", "Catatan": "Ditambahkan manual oleh pengguna"})
+            st.rerun()
+
+    st.markdown("### 📋 Daftar ODP Relokasi")
+    st.caption("Lu bisa mengedit kode dan catatan langsung di tabel. Hapus baris yang tidak diperlukan menggunakan ikon hapus pada tabel.")
+    if st.session_state.relokasi_rows:
+        edited_df = st.data_editor(
+            pd.DataFrame(st.session_state.relokasi_rows),
+            use_container_width=True,
+            hide_index=True,
+            num_rows="dynamic",
+            column_config={
+                "Kode ODP": st.column_config.TextColumn("Kode ODP", required=True),
+                "Sumber": st.column_config.SelectboxColumn("Sumber", options=["AI", "Manual"], required=True),
+                "Catatan": st.column_config.TextColumn("Catatan", width="large"),
+            },
+            key=f"relokasi_editor_{len(st.session_state.relokasi_rows)}",
+        )
+        cleaned_rows = []
+        seen_codes = set()
+        for row in edited_df.fillna("").to_dict("records"):
+            code = str(row.get("Kode ODP", "")).strip()
+            normalized = normalize_odp_code(code)
+            if not normalized or normalized in seen_codes:
+                continue
+            seen_codes.add(normalized)
+            cleaned_rows.append({
+                "Kode ODP": code,
+                "Sumber": row.get("Sumber", "Manual") or "Manual",
+                "Catatan": row.get("Catatan", ""),
+            })
+        st.session_state.relokasi_rows = cleaned_rows
+        st.info(f"Total ODP final: **{len(cleaned_rows)}** kode unik.")
+        export_df = pd.DataFrame(cleaned_rows)
+        excel_buffer = io.BytesIO()
+        with pd.ExcelWriter(excel_buffer, engine="openpyxl") as writer:
+            export_df.to_excel(writer, index=False, sheet_name="ODP Relokasi")
+            worksheet = writer.sheets["ODP Relokasi"]
+            worksheet.freeze_panes = "A2"
+            worksheet.auto_filter.ref = worksheet.dimensions
+            for column_cells in worksheet.columns:
+                max_length = max(len(str(cell.value or "")) for cell in column_cells)
+                worksheet.column_dimensions[column_cells[0].column_letter].width = min(max_length + 3, 55)
+        st.download_button(
+            "⬇️ Download Hasil ODP ke Excel",
+            data=excel_buffer.getvalue(),
+            file_name=f"ODP_Relokasi_{datetime.now().strftime('%Y%m%d_%H%M%S')}.xlsx",
+            mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            use_container_width=True,
+        )
+        if st.button("🗑️ Kosongkan Daftar", key="clear_relokasi_rows"):
+            st.session_state.relokasi_rows = []
+            st.session_state.relokasi_ai_notes = []
+            st.rerun()
+    else:
+        st.info("Belum ada ODP. Jalankan deteksi AI atau tambahkan kode secara manual.")
+
+    st.warning(
+        "Catatan: hasil AI adalah kandidat berdasarkan tampilan screenshot, bukan pengukuran jarak koordinat. "
+        "Periksa hasil di Google Earth sebelum dipakai untuk pekerjaan relokasi."
+    )
+
+
+elif halaman == "Generator Path CST–ODP":
     st.markdown(
         """
         <div class="section-card">
