@@ -164,6 +164,126 @@ st.markdown(
     }
     hr { border-color: var(--line); margin: 22px 0; }
     code { border-radius: 5px; }
+    
+    /* =====================================================
+       GLOBAL TYPOGRAPHY - PROFESSIONAL DASHBOARD
+       ===================================================== */
+    
+    .stApp,
+    .stApp input,
+    .stApp textarea,
+    .stApp button,
+    .stApp select,
+    .stApp label,
+    .stApp [data-testid="stMarkdownContainer"],
+    .stApp [data-testid="stCaptionContainer"] {
+        font-family: Inter, "Segoe UI", Arial, sans-serif;
+    }
+    
+    /* Teks utama */
+    .stApp {
+        font-size: 14px;
+        line-height: 1.55;
+    }
+    
+    /* Heading halaman */
+    h1 {
+        font-size: 30px;
+        font-weight: 700;
+        line-height: 1.25;
+        letter-spacing: -0.5px;
+    }
+    
+    h2 {
+        font-size: 22px;
+        font-weight: 650;
+        line-height: 1.35;
+    }
+    
+    h3 {
+        font-size: 18px;
+        font-weight: 650;
+        line-height: 1.4;
+    }
+    
+    /* Hero */
+    .hero h1 {
+        font-size: 30px;
+        font-weight: 700;
+    }
+    
+    .hero p {
+        font-size: 14px;
+        line-height: 1.65;
+    }
+    
+    /* Section */
+    .section-card h3 {
+        font-size: 18px;
+        font-weight: 650;
+    }
+    
+    .section-card p {
+        font-size: 13px;
+    }
+    
+    /* Statistik */
+    .metric-card h1 {
+        font-size: 32px;
+        font-weight: 700;
+    }
+    
+    .metric-card p {
+        font-size: 12px;
+        font-weight: 500;
+    }
+    
+    /* Sidebar */
+    section[data-testid="stSidebar"] {
+        font-size: 13px;
+    }
+    
+    section[data-testid="stSidebar"] label {
+        font-size: 13px;
+        font-weight: 500;
+    }
+    
+    /* Input dan pilihan */
+    .stTextInput label,
+    .stTextArea label,
+    .stSelectbox label,
+    .stFileUploader label,
+    .stSlider label {
+        font-size: 13px;
+        font-weight: 600;
+    }
+    
+    .stTextInput input,
+    .stTextArea textarea,
+    .stSelectbox,
+    .stRadio {
+        font-size: 14px;
+    }
+    
+    /* Tombol */
+    .stButton button,
+    .stDownloadButton button {
+        font-size: 13px;
+        font-weight: 600;
+    }
+    
+    /* Keterangan */
+    [data-testid="stCaptionContainer"] {
+        font-size: 12px;
+        line-height: 1.5;
+    }
+    
+    /* Tabel */
+    [data-testid="stDataFrame"],
+    [data-testid="stTable"] {
+        font-size: 13px;
+    }
+
     </style>
     """,
     unsafe_allow_html=True,
