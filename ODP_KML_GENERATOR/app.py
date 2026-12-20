@@ -857,7 +857,7 @@ elif halaman == "Generator Path CST–ODP":
             st.error("Tingkat Folder 3 hanya dapat digunakan apabila Tingkat Folder 2 telah dipilih.")
             st.stop()
 
-        st.markdown("### 🎨 Pengaturan Tampilan Jalur")
+        st.markdown("### 3. Pengaturan Tampilan Jalur")
         line_col1, line_col2 = st.columns(2)
         with line_col1:
             line_color_choice = st.selectbox(
