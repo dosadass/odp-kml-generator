@@ -800,7 +800,6 @@ elif halaman == "Generator Path CST–ODP":
             else:
                 odp_lookup[code] = coords
 
-        st.markdown("### 3. Pengaturan Struktur Folder dan Jalur")
         # Folder Path ditampilkan di sidebar agar konsisten dengan Converter ODP/CST.
         folder_columns = [c for c in cst_df.columns if c != "Coordinate"]
         if not folder_columns:
@@ -883,14 +882,6 @@ elif halaman == "Generator Path CST–ODP":
             st.error("Tingkat Folder 3 hanya dapat digunakan apabila Tingkat Folder 2 telah dipilih.")
             st.stop()
 
-        with st.expander("👁 Pratinjau Struktur Folder", expanded=True):
-            preview = [str(folder1)]
-            if folder2 != "Tanpa subfolder":
-                preview.append(f"└── {folder2}")
-            if folder3 != "Tanpa subfolder":
-                preview.append(f"    └── {folder3}")
-            preview.append("        └── Account No (garis CST → ODP)")
-            st.code("\n".join(preview), language=None)
 
         color_map = {
             "Kuning": "ff00ffff",  # KML memakai urutan warna AABBGGRR
