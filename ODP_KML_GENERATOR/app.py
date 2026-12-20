@@ -75,6 +75,8 @@ st.markdown(
     section[data-testid="stSidebar"] {
         background: #ffffff;
         border-right: 1px solid var(--line);
+        min-width: 325px;
+        max-width: 325px;
     }
     section[data-testid="stSidebar"] > div { padding-top: 1.2rem; }
     div[data-testid="stVerticalBlock"] > div { gap: .85rem; }
