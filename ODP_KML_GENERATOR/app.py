@@ -527,6 +527,7 @@ with st.sidebar:
     st.markdown(
         """
         <div class="brand-panel">
+
             <div class="brand-mark">
                 <div style="position:relative;width:48px;height:48px;display:flex;align-items:center;justify-content:center;">
                     <span style="position:relative;z-index:2;color:white;font-family:Arial,sans-serif;font-size:19px;font-weight:900;letter-spacing:-2px;">DM</span>
@@ -541,6 +542,7 @@ with st.sidebar:
                 <div class="brand-name">DISTRICT <span>MANAGEMENT</span></div>
                 <div class="brand-subtitle">Network &amp; Data Management Tools</div>
             </div>
+
         </div>
         """,
         unsafe_allow_html=True,
