@@ -528,16 +528,13 @@ with st.sidebar:
         """
         <div class="brand-panel">
             <div class="brand-mark">
-    <div style="position:relative;width:48px;height:48px;display:flex;align-items:center;justify-content:center;">
-        <span style="position:relative;z-index:2;color:white;font-family:Arial,sans-serif;font-size:19px;font-weight:900;letter-spacing:-2px;">DM</span>
-
-        <div style="position:absolute;width:44px;height:20px;border:3px solid #3b82f6;border-radius:50%;transform:rotate(-35deg);"></div>
-
-        <div style="position:absolute;top:5px;right:3px;width:5px;height:5px;border-radius:50%;background:#60a5fa;"></div>
-
-        <div style="position:absolute;bottom:7px;left:3px;width:4px;height:4px;border-radius:50%;background:#93c5fd;"></div>
-    </div>
-</div>
+                <div style="position:relative;width:48px;height:48px;display:flex;align-items:center;justify-content:center;">
+                    <span style="position:relative;z-index:2;color:white;font-family:Arial,sans-serif;font-size:19px;font-weight:900;letter-spacing:-2px;">DM</span>
+                    <div style="position:absolute;width:44px;height:20px;border:3px solid #3b82f6;border-radius:50%;transform:rotate(-35deg);"></div>
+                    <div style="position:absolute;top:5px;right:3px;width:5px;height:5px;border-radius:50%;background:#60a5fa;"></div>
+                    <div style="position:absolute;bottom:7px;left:3px;width:4px;height:4px;border-radius:50%;background:#93c5fd;"></div>
+                </div>
+            </div>
 
             <div class="brand-copy">
                 <div class="brand-kicker">NETWORK OPERATIONS</div>
