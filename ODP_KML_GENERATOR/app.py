@@ -527,14 +527,18 @@ with st.sidebar:
     st.markdown(
         """
         <div class="brand-panel">
-
             <div class="brand-mark">
-                <div style="position:relative;width:48px;height:48px;display:flex;align-items:center;justify-content:center;">
-                    <span style="position:relative;z-index:2;color:white;font-family:Arial,sans-serif;font-size:19px;font-weight:900;letter-spacing:-2px;">DM</span>
-                    <div style="position:absolute;width:44px;height:20px;border:3px solid #3b82f6;border-radius:50%;transform:rotate(-35deg);"></div>
-                    <div style="position:absolute;top:5px;right:3px;width:5px;height:5px;border-radius:50%;background:#60a5fa;"></div>
-                    <div style="position:absolute;bottom:7px;left:3px;width:4px;height:4px;border-radius:50%;background:#93c5fd;"></div>
-                </div>
+                <svg viewBox="0 0 48 48" role="img" aria-label="District Management DM logo">
+                    <text x="24" y="30" text-anchor="middle"
+                        font-family="Arial, sans-serif"
+                        font-size="19" font-weight="800"
+                        letter-spacing="-1.8" fill="white">DM</text>
+                    <ellipse cx="24" cy="24" rx="22" ry="10"
+                        transform="rotate(-35 24 24)"
+                        fill="none" stroke="#3b82f6" stroke-width="2.8"/>
+                    <circle cx="40" cy="10" r="2.5" fill="#60a5fa"/>
+                    <circle cx="7" cy="34" r="2.2" fill="#93c5fd"/>
+                </svg>
             </div>
 
             <div class="brand-copy">
@@ -542,7 +546,6 @@ with st.sidebar:
                 <div class="brand-name">DISTRICT <span>MANAGEMENT</span></div>
                 <div class="brand-subtitle">Network &amp; Data Management Tools</div>
             </div>
-
         </div>
         """,
         unsafe_allow_html=True,
