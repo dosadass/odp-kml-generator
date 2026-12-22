@@ -507,6 +507,23 @@ st.markdown(
     }
     .section-card h3 { color: var(--ink); font-size: 18px; font-weight: 650; }
     .section-card p { color: var(--muted); font-size: 13px; line-height: 1.6; }
+    .section-card h3, .section-card h4, .section-card p {
+        overflow-wrap: anywhere;
+    }
+    /* Heading turunan memakai bahasa visual yang sama, dengan hierarki
+       lebih ringkas untuk pratinjau dan kelompok tombol unduh. */
+    .section-card.section-card--compact {
+        padding: 11px 14px;
+        margin: 6px 0;
+        border-radius: 10px;
+    }
+    .section-card.section-card--compact h4 {
+        color: var(--ink);
+        font-size: 15px;
+        font-weight: 650;
+        line-height: 1.4;
+        padding: 0;
+    }
 
     .metric-card {
         background: #ffffff;
@@ -1680,14 +1697,23 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
-st.markdown(
-    f"""
-    <div class="section-card">
-        <h3 style="margin:0;">{section_title}</h3>
-    </div>
-    """,
-    unsafe_allow_html=True,
-)
+def render_section_card(title, description=None, *, compact=False):
+    """Heading visual konsisten; tidak mengubah widget maupun pengolahan data."""
+    css_class = "section-card section-card--compact" if compact else "section-card"
+    heading_tag = "h4" if compact else "h3"
+    details = (
+        f'<p style="margin:6px 0 0;color:#64748b;">{html.escape(str(description))}</p>'
+        if description else ""
+    )
+    st.markdown(
+        f'<div class="{css_class}">'
+        f'<{heading_tag} style="margin:0;">{html.escape(str(title))}</{heading_tag}>'
+        f'{details}</div>',
+        unsafe_allow_html=True,
+    )
+
+
+render_section_card(section_title)
 
 
 # =========================================================
@@ -1865,17 +1891,9 @@ def make_balloon_description(point_name, status, lat, lon, header_color, row, co
 # =========================================================
 
 if halaman == "Search Migrasi ONU":
-    st.markdown(
-        """
-        <div class="section-card">
-            <h3 style="margin:0;">Cari Berdasarkan OLT, Slot, dan Port Existing</h3>
-            <p style="margin:6px 0 0;color:#64748b;">
-                Pilih OLT Existing, lalu masukkan Slot dan Port. Nomor shelf dan urutan ONU
-                akan dicocokkan otomatis dari data migrasi.
-            </p>
-        </div>
-        """,
-        unsafe_allow_html=True,
+    render_section_card(
+        'Cari Berdasarkan OLT, Slot, dan Port Existing',
+        'Pilih OLT Existing, lalu masukkan Slot dan Port. Nomor shelf dan urutan ONU akan dicocokkan otomatis dari data migrasi.',
     )
 
     try:
@@ -1976,8 +1994,8 @@ if halaman == "Search Migrasi ONU":
         result_df = st.session_state.get("migration_search_result")
         criteria = st.session_state.get("migration_search_criteria")
         if result_df is not None and criteria:
-            st.markdown("### Hasil Pencarian")
-            st.caption(
+            render_section_card(
+                "Hasil Pencarian",
                 f"Filter: {criteria['olt']} | Slot {criteria['slot']} | "
                 f"Port {criteria['port']}"
             )
@@ -2033,17 +2051,9 @@ if halaman == "Search Migrasi ONU":
 
 
 elif halaman == "Kelola Data Migrasi ONU":
-    st.markdown(
-        """
-        <div class="section-card">
-            <h3 style="margin:0;">Unggah dan Perbarui Master Migrasi ONU</h3>
-            <p style="margin:6px 0 0;color:#64748b;">
-                File terbaru akan disimpan di repository GitHub dan digunakan sebagai
-                sumber pencarian oleh seluruh pengguna aplikasi.
-            </p>
-        </div>
-        """,
-        unsafe_allow_html=True,
+    render_section_card(
+        'Unggah dan Perbarui Master Migrasi ONU',
+        'File terbaru akan disimpan di repository GitHub dan digunakan sebagai sumber pencarian oleh seluruh pengguna aplikasi.',
     )
 
     st.warning(
@@ -2158,17 +2168,9 @@ elif halaman == "Kelola Data Migrasi ONU":
 
 
 elif halaman == "Filter Data ODP & Customer":
-    st.markdown(
-        """
-        <div class="section-card">
-            <h3 style="margin:0;">2. Unggah Master Data Terbaru</h3>
-            <p style="margin:6px 0 0;color:#64748b;">
-                Unggah seluruh data ODP dan CST terbaru dari sistem. Selanjutnya, masukkan
-                ODP Referensi yang telah diidentifikasi dari tangkapan layar jalur relokasi.
-            </p>
-        </div>
-        """,
-        unsafe_allow_html=True,
+    render_section_card(
+        '2. Unggah Master Data Terbaru',
+        'Unggah seluruh data ODP dan CST terbaru dari sistem. Selanjutnya, masukkan ODP Referensi yang telah diidentifikasi dari tangkapan layar jalur relokasi.',
     )
 
     col_odp_upload, col_cst_upload = st.columns(2)
@@ -2181,8 +2183,8 @@ elif halaman == "Filter Data ODP & Customer":
             "Master CST / Customer (Excel)", type=["xlsx", "xls"], key="filter_master_cst"
         )
 
-    st.markdown("### 3. Masukkan Daftar ODP Referensi")
-    st.caption(
+    render_section_card(
+        "3. Masukkan Daftar ODP Referensi",
         "Masukkan daftar ODP Referensi, satu kode per baris atau dipisahkan dengan koma. "
         "Kode duplikat akan diproses satu kali."
     )
@@ -2360,7 +2362,7 @@ elif halaman == "Filter Data ODP & Customer":
 
     result_summary = st.session_state.get("filter_result_summary")
     if result_summary:
-        st.markdown("### 4. Hasil Penyaringan Data")
+        render_section_card("4. Hasil Penyaringan Data")
         metric1, metric2, metric3 = st.columns(3)
         metric1.metric("ODP Referensi", result_summary["reference_count"])
         metric2.metric("Data ODP", result_summary["odp_count"])
@@ -2404,16 +2406,9 @@ elif halaman == "Filter Data ODP & Customer":
 
 
 elif halaman == "Generator Jalur Customer–ODP":
-    st.markdown(
-        """
-        <div class="section-card">
-            <h3 style="margin:0;">2. Unggah Dua File Excel</h3>
-            <p style="margin:6px 0 0;color:#64748b;">
-                Sistem mencocokkan ODP Code pada data CST dengan Code pada Master ODP.
-            </p>
-        </div>
-        """,
-        unsafe_allow_html=True,
+    render_section_card(
+        '2. Unggah Dua File Excel',
+        'Sistem mencocokkan ODP Code pada data CST dengan Code pada Master ODP.',
     )
 
     col_cst, col_odp = st.columns(2)
@@ -2429,8 +2424,10 @@ elif halaman == "Generator Jalur Customer–ODP":
     if cst_file is None or odp_file is None:
         st.info("Unggah kedua file Excel untuk memulai proses pembuatan jalur.")
 
-        st.markdown("### Pengaturan Struktur Folder")
-        st.caption("Pengaturan akan aktif setelah kedua file Excel diunggah.")
+        render_section_card(
+            "Pengaturan Struktur Folder",
+            "Pengaturan akan aktif setelah kedua file Excel diunggah.",
+        )
         for level in range(1, 4):
             st.selectbox(
                 f"Folder Level {level}",
@@ -2438,7 +2435,7 @@ elif halaman == "Generator Jalur Customer–ODP":
                 disabled=True,
                 key=f"path_disabled_folder_{level}",
             )
-        st.markdown("#### Pratinjau Struktur Folder")
+        render_section_card("Pratinjau Struktur Folder", compact=True)
         st.code(
             "ODP Code\n└── District Name\n    └── Kelurahan\n        └── Account No (garis CST → ODP)",
             language=None,
@@ -2522,7 +2519,7 @@ elif halaman == "Generator Jalur Customer–ODP":
         if default3 in [default1, default2]:
             default3 = "Tanpa subfolder"
 
-        st.markdown("### Pengaturan Struktur Folder")
+        render_section_card("Pengaturan Struktur Folder")
         folder1 = st.selectbox(
             "Level Folder 1", folder_columns,
             index=folder_columns.index(default1), key="path_folder1"
@@ -2539,7 +2536,7 @@ elif halaman == "Generator Jalur Customer–ODP":
         )
 
 
-        st.markdown("#### Pratinjau Struktur Folder")
+        render_section_card("Pratinjau Struktur Folder", compact=True)
         preview = [str(folder1)]
         if folder2 != "Tanpa subfolder":
             preview.append(f"└── {folder2}")
@@ -2560,7 +2557,7 @@ elif halaman == "Generator Jalur Customer–ODP":
             st.error("Level Folder 3 hanya dapat digunakan apabila Level Folder 2 telah dipilih.")
             st.stop()
 
-        st.markdown("### 3. Pengaturan Tampilan Jalur")
+        render_section_card("3. Pengaturan Tampilan Jalur")
         line_col1, line_col2 = st.columns(2)
         with line_col1:
             line_color_choice = st.selectbox(
@@ -2705,7 +2702,7 @@ elif halaman == "Generator Jalur Customer–ODP":
                 st.error(f"Gagal membuat file jalur KML/KMZ: {exc}")
                 st.stop()
 
-            st.markdown("### 4. Hasil Pembuatan Jalur")
+            render_section_card("4. Hasil Pembuatan Jalur")
             m1, m2, m3, m4 = st.columns(4)
             m1.metric("Jalur Berhasil Dibuat", f"{stats_path['success']:,}")
             m2.metric("ODP Tidak Ditemukan", f"{stats_path['unmatched']:,}")
@@ -2799,8 +2796,10 @@ else:
     if uploaded_file is None:
         st.info(f"Silakan Unggah Data Excel untuk menampilkan pengaturan {point_type_label}.")
 
-        st.markdown("### Pengaturan Struktur Folder")
-        st.caption("Pengaturan akan aktif setelah file Excel diunggah.")
+        render_section_card(
+            "Pengaturan Struktur Folder",
+            "Pengaturan akan aktif setelah file Excel diunggah.",
+        )
         for level in range(1, 4):
             st.selectbox(
                 f"Folder Level {level}",
@@ -2808,7 +2807,7 @@ else:
                 disabled=True,
                 key=f"disabled_folder_{level}",
             )
-        st.markdown("#### Pratinjau Struktur Folder")
+        render_section_card("Pratinjau Struktur Folder", compact=True)
         if halaman == "Konversi Data ODP":
             initial_preview = "Region\n└── District Name\n    └── Nama ODP"
         else:
@@ -2871,7 +2870,7 @@ else:
         # PENGATURAN STRUKTUR FOLDER DI HALAMAN UTAMA
         # =====================================================
 
-        st.markdown("### Pengaturan Struktur Folder")
+        render_section_card("Pengaturan Struktur Folder")
 
         if halaman == "Konversi Data ODP":
             default_folder_1 = (
@@ -2929,7 +2928,7 @@ else:
         )
 
 
-        st.markdown("#### Pratinjau Struktur Folder")
+        render_section_card("Pratinjau Struktur Folder", compact=True)
         preview_lines = [str(folder1)]
         if folder2 != "Tanpa subfolder":
             preview_lines.append(f"└── {folder2}")
@@ -3156,7 +3155,7 @@ else:
             left, right = st.columns([1.05, 1])
 
             with left:
-                st.subheader("2. Hasil Generate File")
+                render_section_card("2. Hasil Generate File")
                 st.success("Pembuatan file berhasil diselesaikan.")
 
                 metric1, metric2, metric3 = st.columns(3)
@@ -3208,7 +3207,7 @@ else:
                 download_col1, download_col2 = st.columns(2)
 
                 with download_col1:
-                    st.markdown("### 📄 Unduh File KML")
+                    render_section_card("📄 Unduh File KML", compact=True)
                     with open(kml_path, "rb") as file:
                         st.download_button(
                             "Unduh File KML",
@@ -3220,7 +3219,7 @@ else:
                         )
 
                 with download_col2:
-                    st.markdown("### 📦 Unduh File KMZ")
+                    render_section_card("📦 Unduh File KMZ", compact=True)
                     with open(kmz_path, "rb") as file:
                         st.download_button(
                             "Unduh File KMZ",
@@ -3236,7 +3235,7 @@ else:
             # =================================================
 
             with right:
-                st.subheader("3. Detail Publikasi")
+                render_section_card("3. Detail Publikasi")
 
                 if publish:
                     try:
