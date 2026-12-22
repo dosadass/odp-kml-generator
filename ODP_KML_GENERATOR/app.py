@@ -1331,7 +1331,7 @@ with st.sidebar:
                 with st.container(key="nav-sub-data"):
                     for label, nama_halaman, key in [
                         ("Data Migrasi Onu", "Data Migrasi Onu", "nav_kelola_migrasi"),
-                        ("Migrasi ONU", "Migrasi ONU", "nav_search_migrasi"),
+                        ("Peninjauan Migrasi ONU", " Peninjauan Migrasi ONU", "nav_search_migrasi"),
                     ]:
                         marker = "●" if st.session_state["halaman_navigasi"] == nama_halaman else "○"
                         st.button(
