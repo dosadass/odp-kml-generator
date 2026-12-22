@@ -285,6 +285,62 @@ st.markdown(
         .dm-navigation-loader-spinner { animation-duration: 1800ms; }
     }
 
+
+    /* Loader tindakan: spinner berada di dalam tombol tanpa mengubah
+       ukuran, tata letak, animasi sidebar, maupun callback Streamlit. */
+    button[data-dm-action-busy], a[data-dm-action-busy] {
+        position: relative !important;
+        color: transparent !important;
+    }
+    :is(button, a)[data-dm-action-busy] > * {
+        opacity: 0 !important;
+    }
+    :is(button, a)[data-dm-action-busy]::after {
+        content: "";
+        position: absolute;
+        z-index: 2;
+        inset: 0;
+        margin: auto;
+        width: 19px;
+        height: 19px;
+        box-sizing: border-box;
+        border: 2px solid var(--dm-action-spinner-color, #2563eb);
+        border-right-color: transparent;
+        border-radius: 50%;
+        pointer-events: none;
+        animation: dm-nav-spin 720ms linear infinite;
+    }
+    /* Status cadangan saat Streamlit mengganti node tombol selama rerun. */
+    .dm-action-status {
+        position: fixed;
+        right: 20px;
+        bottom: 20px;
+        z-index: 999989;
+        max-width: calc(100vw - 40px);
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        padding: 11px 15px;
+        border: 1px solid #dbe5f2;
+        border-radius: 10px;
+        background: #ffffff;
+        box-shadow: 0 5px 20px rgba(15,23,42,.09);
+        color: #14213d;
+        font-size: 13px;
+        font-weight: 600;
+        pointer-events: none;
+    }
+    .dm-action-status[hidden] { display: none !important; }
+    .dm-action-status .dm-navigation-loader-spinner {
+        width: 17px;
+        height: 17px;
+        border-width: 2px;
+        flex: 0 0 17px;
+    }
+    @media (prefers-reduced-motion: reduce) {
+        :is(button, a)[data-dm-action-busy]::after { animation-duration: 1800ms; }
+    }
+
     /* Elemen identitas fixed tidak boleh mengambil ruang pada isi halaman. */
     div[data-testid="stElementContainer"]:has(.dm-topbar-brand),
     div.element-container:has(.dm-topbar-brand) {
@@ -1604,6 +1660,144 @@ with st.container(key="dm-sidebar-controller"):
         (() => {
             let w, d;
             try { w = window.parent; d = w.document; } catch (_) { return; }
+
+            // Controller tindakan dipasang sekali pada dokumen induk, terpisah
+            // dari controller sidebar. Tidak memanggil callback Python sendiri.
+            if (!w.__dmActionLoaderV1) {
+                w.__dmActionLoaderV1 = true;
+                const pending = new Map();
+                const now = () => w.performance.now();
+                const app = () => d.querySelector('[data-testid="stApp"]');
+                const status = () => app()?.getAttribute('data-test-script-state');
+                const running = value => ['running','rerunRequested','stopRequested'].includes(value);
+                const selector = [
+                    '[data-testid="stButton"] button', '.stButton button',
+                    '[data-testid="stFormSubmitButton"] button', '.stFormSubmitButton button',
+                    '[data-testid="stDownloadButton"] button', '.stDownloadButton button',
+                    '[data-testid="stLinkButton"] a', '.stLinkButton a',
+                    '[data-testid="stFileUploader"] button'
+                ].join(',');
+                let poll = 0;
+                let observer = null;
+                let badge = null;
+                let badgeText = null;
+
+                function setBadge(message) {
+                    if (!message) {
+                        if (badge) badge.hidden = true;
+                        return;
+                    }
+                    if (!badge || !badge.isConnected) {
+                        badge = d.createElement('div');
+                        badge.className = 'dm-action-status';
+                        badge.setAttribute('role', 'status');
+                        badge.setAttribute('aria-live', 'polite');
+                        const spin = d.createElement('span');
+                        spin.className = 'dm-navigation-loader-spinner';
+                        spin.setAttribute('aria-hidden', 'true');
+                        badgeText = d.createElement('span');
+                        badge.append(spin, badgeText);
+                        d.body.append(badge);
+                    }
+                    if (badgeText.textContent !== message) badgeText.textContent = message;
+                    badge.hidden = false;
+                }
+
+                function finish(action) {
+                    pending.delete(action.button);
+                    action.button.removeAttribute('data-dm-action-busy');
+                    if (action.oldBusy === null) action.button.removeAttribute('aria-busy');
+                    else action.button.setAttribute('aria-busy', action.oldBusy);
+                    action.button.style.removeProperty('--dm-action-spinner-color');
+                }
+
+                function inspect(records = []) {
+                    const current = status();
+                    const observedRun = running(current) || records.some(record =>
+                        record.attributeName === 'data-test-script-state' && running(record.oldValue));
+                    const connection = app()?.getAttribute('data-test-connection-state');
+                    const isDisconnected = connection &&
+                        /disconnect|error|closed|failed/i.test(connection);
+                    let hiddenMessage = '';
+                    for (const action of pending.values()) {
+                        const elapsed = now() - action.started;
+                        if (observedRun && action.kind !== 'link' && action.kind !== 'picker')
+                            action.sawRun = true;
+
+                        const ended = current === 'notRunning' || current === 'compilationError';
+                        const instant = action.kind === 'link' || action.kind === 'picker';
+                        // Tautan eksternal/pemilih file hanya mendapat feedback klik.
+                        // Browser tidak memberitahukan status muat tab atau transfer file.
+                        const feedbackOnly = instant || (action.kind === 'download' && !action.sawRun);
+                        const completed = feedbackOnly
+                            ? elapsed >= 650 && (instant || !running(current))
+                            : action.sawRun && ended && elapsed >= 240;
+                        // Tidak ada timeout untuk proses server yang masih berjalan.
+                        // Jika event tidak memicu rerun, lepaskan feedback supaya
+                        // tombol tidak terlihat macet (misalnya host tanpa status).
+                        const noRun = !action.sawRun && !running(current) && elapsed >= 3500;
+                        if (completed || noRun || isDisconnected || current === 'compilationError') {
+                            finish(action);
+                            continue;
+                        }
+                        if (!feedbackOnly && (!action.button.isConnected ||
+                            !action.button.getClientRects().length)) {
+                            hiddenMessage = action.message;
+                        }
+                    }
+                    setBadge(hiddenMessage);
+                    if (!pending.size) {
+                        if (poll) w.clearInterval(poll);
+                        poll = 0;
+                        observer?.disconnect();
+                        observer = null;
+                    }
+                }
+
+                function begin(button, kind) {
+                    if (pending.has(button)) return;
+                    const label = (button.innerText || button.textContent || '').trim();
+                    const message = kind === 'download' ? 'Menyiapkan unduhan...' :
+                        /publikasikan/i.test(label) ? 'Memublikasikan ke GitHub...' :
+                        /generate/i.test(label) ? 'Membuat file...' :
+                        /filter/i.test(label) ? 'Memfilter data...' :
+                        /^cari$/i.test(label) ? 'Mencari data...' :
+                        /simpan|perbarui/i.test(label) ? 'Menyimpan data...' :
+                        'Memproses...';
+                    const action = {
+                        button, kind, message, started: now(),
+                        sawRun: false, oldBusy: button.getAttribute('aria-busy')
+                    };
+                    button.style.setProperty('--dm-action-spinner-color', w.getComputedStyle(button).color);
+                    button.setAttribute('aria-busy', 'true');
+                    button.setAttribute('data-dm-action-busy', '');
+                    pending.set(button, action);
+                    if (!observer) {
+                        observer = new w.MutationObserver(inspect);
+                        observer.observe(d.body, {
+                            subtree: true, childList: true, attributes: true,
+                            attributeOldValue: true,
+                            attributeFilter: ['data-test-script-state', 'data-test-connection-state']
+                        });
+                    }
+                    if (!poll) poll = w.setInterval(() => inspect(), 45);
+                }
+
+                d.addEventListener('click', event => {
+                    const button = event.target.closest?.(selector);
+                    if (!button || button.closest('section[data-testid="stSidebar"]') ||
+                        button.disabled || button.getAttribute('aria-disabled') === 'true' ||
+                        button.closest('[inert]')) return;
+                    // Sidebar/submenu memiliki animasi dan loader navigasi sendiri.
+                    // Jangan mencegah klik asli, pengiriman form, unduh atau link.
+                    const isDownload = button.closest('[data-testid="stDownloadButton"], .stDownloadButton');
+                    const isUploader = button.closest('[data-testid="stFileUploader"]');
+                    const kind = button.tagName === 'A' ? 'link' : isDownload ? 'download' :
+                        isUploader && /browse|pilih file/i.test(button.innerText || '') ? 'picker' : 'server';
+                    begin(button, kind);
+                }, true);
+            }
+
             if (w.__dmSidebarControllerV12) {
                 w.__dmSidebarControllerV12.sync();
                 return;
