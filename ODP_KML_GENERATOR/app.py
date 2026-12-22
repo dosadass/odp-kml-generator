@@ -60,7 +60,7 @@ if st.session_state.get("pilihan_icon_cst") not in CST_ICONS:
 
 DM_BRAND_MARK = """
 <div class="brand-mark" role="img" aria-label="Logo DM">
-    <div style="position:relative;width:48px;height:48px;display:flex;align-items:center;justify-content:center;">
+    <div style="position:relative;width:44px;height:44px;display:flex;align-items:center;justify-content:center;">
         <span style="position:relative;z-index:2;color:white;font-family:Arial,sans-serif;font-size:19px;font-weight:900;letter-spacing:-2px;">DM</span>
         <div style="position:absolute;width:44px;height:20px;border:3px solid #3b82f6;border-radius:50%;transform:rotate(-35deg);"></div>
         <div style="position:absolute;top:5px;right:3px;width:5px;height:5px;border-radius:50%;background:#60a5fa;"></div>
@@ -148,7 +148,7 @@ st.markdown(
         height: var(--dm-header-height);
         display: flex;
         align-items: center;
-        gap: 12px;
+        gap: 11px;
         z-index: 999993;
         pointer-events: none;
     }
@@ -164,6 +164,21 @@ st.markdown(
         box-sizing: border-box;
         z-index: 999993;
         pointer-events: none;
+    }
+    .dm-context-domain {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        padding-right: 18px;
+        color: #64748b;
+        white-space: nowrap;
+    }
+    .dm-context-domain svg { width: 19px; height: 19px; flex: 0 0 19px; }
+    .dm-context-domain span {
+        font-size: 9px;
+        font-weight: 700;
+        letter-spacing: .8px;
+        color: #64748b;
     }
     .dm-context-copy {
         min-width: 0;
@@ -212,18 +227,19 @@ st.markdown(
         position: relative !important;
         top: 0 !important;
         left: 0 !important;
-        width: var(--dm-sidebar-width) !important;
-        min-width: var(--dm-sidebar-width) !important;
-        max-width: var(--dm-sidebar-width) !important;
-        flex: 0 0 var(--dm-sidebar-width) !important;
+        min-width: 220px !important;
+        max-width: min(520px, 48vw) !important;
+        flex: 0 0 auto !important;
         margin-left: 0 !important;
         padding-top: var(--dm-header-height) !important;
         height: 100vh !important;
         height: 100dvh !important;
         transform: none !important;
         visibility: visible !important;
-        transition: none !important;
-        animation: none !important;
+        transition: width 380ms cubic-bezier(.22,.75,.25,1),
+                    min-width 380ms cubic-bezier(.22,.75,.25,1),
+                    max-width 380ms cubic-bezier(.22,.75,.25,1),
+                    flex-basis 380ms cubic-bezier(.22,.75,.25,1) !important;
         overflow: hidden;
     }
     section[data-testid="stSidebar"] > div {
@@ -253,23 +269,31 @@ st.markdown(
     [data-testid="stSidebarHeader"],
     [data-testid="stSidebarCollapseButton"],
     [data-testid="stSidebarCollapsedControl"],
-    [data-testid="stSidebarResizer"],
-    [data-testid="stSidebarResizeHandle"],
     [data-testid="collapsedControl"] {
         display: none !important;
     }
-
-    /* Rail/sidebar berubah lebar langsung; animasi hanya untuk panel
-       submenu saat pengguna sengaja membukanya atau menutupnya. */
-    section[data-testid="stSidebar"] *,
-    section[data-testid="stSidebar"] *::before,
-    section[data-testid="stSidebar"] *::after {
-        transition: none !important;
-        animation: none !important;
+    [data-testid="stSidebarResizer"],
+    [data-testid="stSidebarResizeHandle"] {
+        display: block !important;
+        visibility: visible !important;
+        opacity: .45 !important;
+        width: 8px !important;
+        cursor: col-resize !important;
+        z-index: 20 !important;
+        transition: opacity 160ms ease !important;
     }
+    [data-testid="stSidebarResizer"]:hover,
+    [data-testid="stSidebarResizeHandle"]:hover {
+        opacity: 1 !important;
+        background: rgba(37,99,235,.14) !important;
+    }
+
+    /* Biarkan lebar sidebar dan area konten bergerak dengan easing halus.
+       Animasi panel submenu tetap diatur terpisah di bawah. */
     [data-testid="stMain"] {
         min-width: 0;
-        transition: none !important;
+        transition: width 380ms cubic-bezier(.22,.75,.25,1),
+                    margin-left 380ms cubic-bezier(.22,.75,.25,1) !important;
     }
 
     /* Marker state tidak memakan ruang; sidebar tidak lagi memuat logo DM. */
@@ -278,9 +302,9 @@ st.markdown(
         display: none !important;
     }
     .brand-mark {
-        width: 48px;
-        height: 48px;
-        min-width: 48px;
+        width: 44px;
+        height: 44px;
+        min-width: 44px;
         display: flex;
         align-items: center;
         justify-content: center;
@@ -289,7 +313,7 @@ st.markdown(
         box-shadow: 0 5px 13px rgba(29,78,216,.22), inset 0 1px 0 rgba(255,255,255,.2);
     }
     .brand-mark svg { width: 38px; height: 38px; }
-    .brand-copy { min-width: 0; }
+    .brand-copy { min-width: 0; display: flex; flex-direction: column; justify-content: center; }
     .brand-kicker {
         color: #64748b;
         font-size: 9px;
@@ -317,12 +341,12 @@ st.markdown(
     @media (max-width: 640px) {
         .dm-topbar-brand { left: 10px; gap: 9px; }
         .dm-topbar-brand .brand-mark {
-            width: 40px;
-            min-width: 40px;
-            height: 40px;
+            width: 38px;
+            min-width: 38px;
+            height: 38px;
             border-radius: 11px;
         }
-        .dm-topbar-brand .brand-mark > div { transform: scale(.82); }
+        .dm-topbar-brand .brand-mark > div { transform: scale(.86); }
         .dm-topbar-brand .brand-kicker { font-size: 8px; }
         .dm-topbar-brand .brand-name { font-size: 12px; }
         .dm-topbar-brand .brand-subtitle { font-size: 9px; }
@@ -330,6 +354,9 @@ st.markdown(
             right: 10px;
             max-width: max(0px, calc(100vw - 230px));
         }
+        .dm-context-domain { gap: 5px; padding-right: 9px; }
+        .dm-context-domain span { font-size: 8px; letter-spacing: .35px; }
+        .dm-context-domain svg { width: 16px; height: 16px; flex-basis: 16px; }
         .dm-context-copy { padding-left: 9px; }
         .dm-context-group { font-size: 9px; letter-spacing: 0; }
         .dm-context-page { font-size: 11px; margin-top: 2px; }
@@ -666,14 +693,14 @@ st.markdown(
        atau animasi tambahan dari menu yang sedang dipulihkan. */
     section[data-testid="stSidebar"]:has(.dm-sidebar-expanded.dm-motion-submenu) .st-key-nav-motion-data,
     section[data-testid="stSidebar"]:has(.dm-sidebar-expanded.dm-motion-submenu) .st-key-nav-motion-network {
-        transition: grid-template-rows 220ms ease-in-out,
-                    opacity 180ms ease,
-                    visibility 0s linear 220ms !important;
+        transition: grid-template-rows 340ms cubic-bezier(.22,.75,.25,1),
+                    opacity 260ms ease,
+                    visibility 0s linear 340ms !important;
     }
     section[data-testid="stSidebar"]:has(.dm-sidebar-expanded.dm-motion-submenu.dm-menu-data-open) .st-key-nav-motion-data,
     section[data-testid="stSidebar"]:has(.dm-sidebar-expanded.dm-motion-submenu.dm-menu-network-open) .st-key-nav-motion-network {
-        transition: grid-template-rows 220ms ease-in-out,
-                    opacity 180ms ease,
+        transition: grid-template-rows 340ms cubic-bezier(.22,.75,.25,1),
+                    opacity 260ms ease,
                     visibility 0s linear 0s !important;
     }
     /* Jangan render ruang submenu atau caption di rail ringkas. */
@@ -800,6 +827,16 @@ st.markdown(
 
     /* Rail ringkas: hanya hamburger dan dua ikon menu. */
     :root:has(.dm-sidebar-compact) { --dm-sidebar-width: var(--dm-rail-width); }
+    section[data-testid="stSidebar"]:has(.dm-sidebar-compact) {
+        width: var(--dm-rail-width) !important;
+        min-width: var(--dm-rail-width) !important;
+        max-width: var(--dm-rail-width) !important;
+        flex: 0 0 var(--dm-rail-width) !important;
+    }
+    section[data-testid="stSidebar"]:has(.dm-sidebar-compact) [data-testid="stSidebarResizer"],
+    section[data-testid="stSidebar"]:has(.dm-sidebar-compact) [data-testid="stSidebarResizeHandle"] {
+        display: none !important;
+    }
     section[data-testid="stSidebar"]:has(.dm-sidebar-compact) [data-testid="stSidebarUserContent"] {
         padding: 14px 8px !important;
     }
@@ -876,8 +913,8 @@ st.markdown(
         }
         section[data-testid="stSidebar"]:not(:has(.dm-sidebar-compact)) {
             width: min(280px, 85vw) !important;
-            min-width: min(280px, 85vw) !important;
-            max-width: min(280px, 85vw) !important;
+            min-width: min(240px, 85vw) !important;
+            max-width: 85vw !important;
             box-shadow: 6px 0 20px rgba(15,23,42,.12);
         }
         .stApp [data-testid="stMain"] {
@@ -909,6 +946,11 @@ st.markdown(
       '<div class="brand-subtitle">Network &amp; Data Management Tools</div>'
       '</div></div>'
     + '<div class="dm-topbar-context" role="group" aria-label="Halaman aktif">'
+      '<div class="dm-context-domain" aria-label="Fiber engineering">'
+      '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true">'
+      '<path d="M3 12h5m8 0h5M8 12c2.2-5.2 5.8-5.2 8 0-2.2 5.2-5.8 5.2-8 0Z" stroke="#2563eb" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>'
+      '<path d="M12 3v3m0 12v3" stroke="#60a5fa" stroke-width="1.5" stroke-linecap="round"/>'
+      '</svg><span>FIBER ENGINEERING</span></div>'
       '<div class="dm-context-copy">'
     + f'<div class="dm-context-group">{html.escape(kelompok_header)}</div>'
     + f'<div class="dm-context-page">{html.escape(str(halaman_header))}</div>'
