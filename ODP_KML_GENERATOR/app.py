@@ -176,9 +176,10 @@ st.markdown(
     }
     .dm-context-domain svg { width: 19px; height: 19px; flex: 0 0 19px; }
     .dm-context-domain span {
-        font-size: 9px;
-        font-weight: 700;
-        letter-spacing: .8px;
+        font-size: 10px;
+        font-weight: 650;
+        letter-spacing: .15px;
+        line-height: 1.35;
         color: #64748b;
     }
     .dm-context-copy {
@@ -207,6 +208,79 @@ st.markdown(
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
+    }
+
+    /* Loader navigasi, dibuat hanya saat memilih halaman submenu lain.
+       Topbar dan sidebar tetap dapat digunakan. Tidak mengubah layout konten. */
+    .dm-navigation-loader {
+        position: fixed;
+        inset: var(--dm-header-height) 0 0 0;
+        z-index: 999990;
+        display: grid;
+        place-items: center;
+        box-sizing: border-box;
+        padding: 20px;
+        background: rgba(245, 247, 251, .94);
+        opacity: 0;
+        visibility: hidden;
+        pointer-events: none;
+        transition: opacity 130ms ease, visibility 0s linear 130ms;
+    }
+    .dm-navigation-loader.is-active {
+        opacity: 1;
+        visibility: visible;
+        pointer-events: auto;
+        transition: opacity 130ms ease, visibility 0s;
+    }
+    .dm-navigation-loader-card {
+        box-sizing: border-box;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 12px;
+        min-width: min(240px, 100%);
+        max-width: min(420px, 100%);
+        padding: 26px 25px 24px;
+        border: 1px solid #e2e8f0;
+        border-radius: 14px;
+        background: #ffffff;
+        box-shadow: 0 12px 36px rgba(15,23,42,.075);
+        text-align: center;
+        font-family: inherit;
+    }
+    .dm-navigation-loader-spinner {
+        display: block;
+        box-sizing: border-box;
+        width: 36px;
+        height: 36px;
+        border: 3px solid #dbeafe;
+        border-top-color: #2563eb;
+        border-right-color: #2563eb;
+        border-radius: 50%;
+        animation: dm-nav-spin 780ms linear infinite;
+    }
+    .dm-navigation-loader-heading {
+        color: #14213d;
+        font-size: 14px;
+        font-weight: 750;
+        line-height: 1.35;
+    }
+    .dm-navigation-loader-page {
+        color: #64748b;
+        font-size: 11px;
+        line-height: 1.4;
+        overflow-wrap: anywhere;
+    }
+    @keyframes dm-nav-spin { to { transform: rotate(360deg); } }
+    @media (max-width: 640px) {
+        /* Rail lebar adalah overlay di HP, jadi loader berada di atasnya
+           supaya spinner tidak tertutup. Header tetap pada lapisan teratas. */
+        .dm-navigation-loader { z-index: 999992; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+        .dm-navigation-loader, .dm-navigation-loader.is-active { transition: none; }
+        .dm-navigation-loader-spinner { animation-duration: 1800ms; }
     }
 
     /* Elemen identitas fixed tidak boleh mengambil ruang pada isi halaman. */
@@ -341,14 +415,21 @@ st.markdown(
         box-shadow: 0 5px 13px rgba(29,78,216,.22), inset 0 1px 0 rgba(255,255,255,.2);
     }
     .brand-mark svg { width: 38px; height: 38px; }
-    .brand-copy { min-width: 0; display: flex; flex-direction: column; justify-content: center; }
+    .brand-copy {
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-self: center;
+        gap: 4px;
+    }
     .brand-kicker {
         color: #64748b;
         font-size: 9px;
         line-height: 1.3;
         font-weight: 750;
         letter-spacing: 1.35px;
-        margin-bottom: 3px;
+        margin: 0;
     }
     .brand-name {
         color: #14213d;
@@ -359,13 +440,6 @@ st.markdown(
         white-space: nowrap;
     }
     .brand-name span { color: #1d4ed8; }
-    .brand-subtitle {
-        color: #64748b;
-        font-size: 11px;
-        line-height: 1.4;
-        margin-top: 4px;
-        white-space: nowrap;
-    }
     @media (max-width: 640px) {
         .dm-topbar-brand { left: 10px; gap: 9px; }
         .dm-topbar-brand .brand-mark {
@@ -377,17 +451,26 @@ st.markdown(
         .dm-topbar-brand .brand-mark > div { transform: scale(.86); }
         .dm-topbar-brand .brand-kicker { font-size: 8px; }
         .dm-topbar-brand .brand-name { font-size: 12px; }
-        .dm-topbar-brand .brand-subtitle { font-size: 9px; }
         .dm-topbar-context {
             right: 10px;
-            max-width: max(0px, calc(100vw - 230px));
+            max-width: max(0px, calc(100vw - 216px));
+            flex-direction: column;
+            justify-content: center;
+            align-items: flex-end;
+            gap: 3px;
         }
-        .dm-context-domain { gap: 5px; padding-right: 9px; }
-        .dm-context-domain span { font-size: 8px; letter-spacing: .35px; }
-        .dm-context-domain svg { width: 16px; height: 16px; flex-basis: 16px; }
-        .dm-context-copy { padding-left: 9px; }
-        .dm-context-group { font-size: 9px; letter-spacing: 0; }
-        .dm-context-page { font-size: 11px; margin-top: 2px; }
+        .dm-context-domain {
+            gap: 4px;
+            padding-right: 0;
+            white-space: normal;
+            text-align: right;
+            justify-content: flex-end;
+        }
+        .dm-context-domain span { font-size: 8px; letter-spacing: 0; line-height: 1.2; }
+        .dm-context-domain svg { width: 12px; height: 12px; flex-basis: 12px; }
+        .dm-context-copy { padding-left: 0; border-left: 0; }
+        .dm-context-group { font-size: 8px; letter-spacing: 0; }
+        .dm-context-page { font-size: 10px; margin-top: 1px; }
         .block-container { padding-left: .85rem; padding-right: .85rem; }
     }
     /* Di layar sangat sempit, identitas DM tetap menjadi prioritas. */
@@ -969,14 +1052,13 @@ st.markdown(
     + '<div class="brand-copy">'
       '<div class="brand-kicker">NETWORK OPERATIONS</div>'
       '<div class="brand-name">DISTRICT <span>MANAGEMENT</span></div>'
-      '<div class="brand-subtitle">Network &amp; Data Management Tools</div>'
       '</div></div>'
     + '<div class="dm-topbar-context" role="group" aria-label="Halaman aktif">'
-      '<div class="dm-context-domain" aria-label="Fiber engineering">'
+      '<div class="dm-context-domain" aria-label="Network &amp; Data Management Tools">'
       '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true">'
       '<path d="M3 12h5m8 0h5M8 12c2.2-5.2 5.8-5.2 8 0-2.2 5.2-5.8 5.2-8 0Z" stroke="#2563eb" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>'
       '<path d="M12 3v3m0 12v3" stroke="#60a5fa" stroke-width="1.5" stroke-linecap="round"/>'
-      '</svg><span>FIBER ENGINEERING</span></div>'
+      '</svg><span>Network &amp; Data Management Tools</span></div>'
       '<div class="dm-context-copy">'
     + f'<div class="dm-context-group">{html.escape(kelompok_header)}</div>'
     + f'<div class="dm-context-page">{html.escape(str(halaman_header))}</div>'
@@ -1257,8 +1339,8 @@ with st.container(key="dm-sidebar-controller"):
         (() => {
             let w, d;
             try { w = window.parent; d = w.document; } catch (_) { return; }
-            if (w.__dmSidebarControllerV10) {
-                w.__dmSidebarControllerV10.sync();
+            if (w.__dmSidebarControllerV11) {
+                w.__dmSidebarControllerV11.sync();
                 return;
             }
             const state = { mode: null, group: null, frame: 0 };
@@ -1321,12 +1403,141 @@ with st.container(key="dm-sidebar-controller"):
             const schedule = () => {
                 if (!state.frame) state.frame = w.requestAnimationFrame(sync);
             };
+            // Loading navigasi ditampilkan langsung pada klik submenu yang berbeda.
+            // Selesai berdasarkan status script Streamlit, bukan timer tetap.
+            // Observer bersifat temporer dan tidak menyentuh callback pemilihan halaman.
+            let navLoad = null;
+            const currentPage = () =>
+                d.querySelector('.dm-context-page')?.textContent.trim() || '';
+            const getApp = () => d.querySelector('[data-testid="stApp"]');
+            const getMain = () =>
+                d.querySelector('[data-testid="stMain"]') || d.querySelector('section.main');
+
+            function positionLoader(loader) {
+                const main = getMain();
+                if (!main) return;
+                const r = main.getBoundingClientRect();
+                const header = d.querySelector('header[data-testid="stHeader"]');
+                const bottomHeader = header ? header.getBoundingClientRect().bottom : 76;
+                const mobile = w.innerWidth <= 640;
+                loader.style.left = (mobile ? 0 : Math.max(0, r.left)) + 'px';
+                loader.style.right = (mobile ? 0 : Math.max(0, w.innerWidth - r.right)) + 'px';
+                loader.style.top = Math.max(0, bottomHeader) + 'px';
+            }
+
+            function finishNavigation(load) {
+                if (navLoad !== load) return;
+                navLoad = null;
+                load.observer.disconnect();
+                load.resizeObserver?.disconnect();
+                w.clearInterval(load.poll);
+                w.clearTimeout(load.timeout);
+                w.removeEventListener('resize', load.reposition);
+                load.overlay.classList.remove('is-active');
+                load.overlay.setAttribute('aria-hidden', 'true');
+                load.overlay.style.pointerEvents = 'none';
+                w.setTimeout(() => load.overlay.remove(), 160);
+            }
+
+            function inspectNavigation(load) {
+                if (navLoad !== load) return;
+                const app = getApp();
+                const scriptState = app?.getAttribute('data-test-script-state');
+                const connection = app?.getAttribute('data-test-connection-state');
+                const ready = currentPage() === load.target;
+                const elapsed = w.performance.now() - load.started;
+
+                if (['running','rerunRequested','stopRequested'].includes(scriptState))
+                    load.sawRunning = true;
+
+                // Minimum tampil singkat untuk menghindari kedip pada perpindahan
+                // sangat cepat. Tidak ada perpanjangan loading jika proses masih lama.
+                if (elapsed < 240) return;
+
+                // Aplikasi dapat memakai st.stop() atau memunculkan error.
+                // Status notRunning tetap menandakan eksekusi selesai.
+                if (scriptState === 'compilationError' ||
+                    (scriptState === 'notRunning' && ready) ||
+                    (scriptState === 'notRunning' && load.sawRunning &&
+                     connection && !['CONNECTED','connected'].includes(connection))) {
+                    finishNavigation(load);
+                    return;
+                }
+
+                // Fallback untuk versi lama yang tidak memiliki atribut status script.
+                // Gunakan perubahan header dan konten sebagai tanda halaman dirender.
+                if (!scriptState && ready && getMain()?.querySelector('.hero') && elapsed >= 500) {
+                    finishNavigation(load);
+                }
+            }
+
+            function startNavigation(target) {
+                if (!target || (target === currentPage() && !navLoad)) return;
+                if (navLoad) {
+                    const old = navLoad;
+                    finishNavigation(old);
+                    old.overlay.remove();
+                }
+
+                const overlay = d.createElement('div');
+                overlay.className = 'dm-navigation-loader';
+                overlay.setAttribute('role', 'status');
+                overlay.setAttribute('aria-live', 'polite');
+                overlay.setAttribute('aria-atomic', 'true');
+                const card = d.createElement('div');
+                card.className = 'dm-navigation-loader-card';
+                const spinner = d.createElement('span');
+                spinner.className = 'dm-navigation-loader-spinner';
+                spinner.setAttribute('aria-hidden', 'true');
+                const heading = d.createElement('div');
+                heading.className = 'dm-navigation-loader-heading';
+                heading.textContent = 'Memuat halaman...';
+                const page = d.createElement('div');
+                page.className = 'dm-navigation-loader-page';
+                page.textContent = target;
+                card.append(spinner, heading, page);
+                overlay.append(card);
+                d.body.append(overlay);
+                positionLoader(overlay);
+
+                const load = {
+                    target, overlay, started: w.performance.now(),
+                    sawRunning: false
+                };
+                navLoad = load;
+                load.reposition = () => positionLoader(overlay);
+                w.addEventListener('resize', load.reposition);
+                if (w.ResizeObserver && getMain()) {
+                    load.resizeObserver = new w.ResizeObserver(load.reposition);
+                    load.resizeObserver.observe(getMain());
+                }
+                load.observer = new w.MutationObserver(() => inspectNavigation(load));
+                load.observer.observe(d.body, {
+                    subtree: true, childList: true, characterData: true,
+                    attributes: true,
+                    attributeFilter: ['data-test-script-state','data-test-connection-state']
+                });
+                load.poll = w.setInterval(() => inspectNavigation(load), 50);
+                // Pengaman agar halaman tidak terkunci jika koneksi terputus
+                // atau hosting mengubah struktur DOM/statusnya.
+                load.timeout = w.setTimeout(() => finishNavigation(load), 60000);
+                w.requestAnimationFrame(() => {
+                    if (navLoad === load) overlay.classList.add('is-active');
+                });
+            }
+
             // Delegasi event di document capture menjaga tombol tetap bekerja
             // walaupun node-nya dirender ulang saat user memilih halaman.
             d.addEventListener('click', e => {
                 const btn = e.target.closest && e.target.closest('button');
                 const s = btn && btn.closest('section[data-testid="stSidebar"]');
                 if (!s) return;
+                const leaf = btn.closest('.st-key-nav-sub-data, .st-key-nav-sub-network');
+                if (leaf) {
+                    const label = btn.textContent.replace(/^[●○]\s*/, '').trim();
+                    if (!btn.disabled) startNavigation(label);
+                    return; // callback Streamlit tetap menerima event asli
+                }
                 const railOpen = btn.closest('.st-key-dm_rail_open');
                 const close = btn.closest('.st-key-dm-sidebar-toggle');
                 const railData = btn.closest('.st-key-dm_rail_data');
@@ -1381,7 +1592,7 @@ with st.container(key="dm-sidebar-controller"):
             w.addEventListener('pointercancel', stopResize, true);
             w.addEventListener('blur', stopResize);
             new w.MutationObserver(schedule).observe(d.body, {childList:true, subtree:true});
-            w.__dmSidebarControllerV10 = { sync };
+            w.__dmSidebarControllerV11 = { sync };
             sync();
         })();
         </script>
