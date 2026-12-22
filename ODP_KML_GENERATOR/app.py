@@ -10,6 +10,7 @@ import pandas as pd
 import requests
 import simplekml
 import streamlit as st
+import streamlit.components.v1 as components
 from simplekml import Snippet
 
 
@@ -221,14 +222,17 @@ st.markdown(
         pointer-events: none;
     }
 
-    /* Sidebar selalu hadir. Lebarnya ditentukan oleh sidebar_ringkas. */
+    /* Sidebar: panel luar bergerak, isi panel memakai lebar yang stabil.
+       Nilai --dm-native-width mengikuti lebar resizer Streamlit (bukan 520px tetap). */
     section[data-testid="stSidebar"] {
+        --dm-panel-width: clamp(220px, var(--dm-native-width, 300px), min(520px, 48vw));
         box-sizing: border-box !important;
         position: relative !important;
         top: 0 !important;
         left: 0 !important;
-        min-width: 220px !important;
-        max-width: min(520px, 48vw) !important;
+        width: var(--dm-panel-width) !important;
+        min-width: var(--dm-rail-width) !important;
+        max-width: none !important;
         flex: 0 0 auto !important;
         margin-left: 0 !important;
         padding-top: var(--dm-header-height) !important;
@@ -236,36 +240,42 @@ st.markdown(
         height: 100dvh !important;
         transform: none !important;
         visibility: visible !important;
-        /* Hanya animasikan lebar panel. Animasi min/max/flex-basis serentak
-           memicu layout berulang dan membuat isi sidebar tampak naik-turun. */
-        transition: width 420ms cubic-bezier(.20,.80,.20,1) !important;
-        will-change: width;
-        overflow: hidden;
+        overflow: hidden !important;
+        transition: width 360ms cubic-bezier(.25,.85,.25,1) !important;
     }
-    /* Kunci lebar area isi saat panel bergerak. Jika isi ikut mengikuti lebar
-       panel setiap frame, teks membungkus ulang dan menu tampak naik-turun.
-       Pada mode ringkas area isi kembali selebar rail agar ikon tetap center. */
-    section[data-testid="stSidebar"] > div {
-        padding-top: 0 !important;
-        width: min(520px, 48vw) !important;
-        min-width: min(520px, 48vw) !important;
-        max-width: none !important;
-        height: 100% !important;
+    section[data-testid="stSidebar"][data-dm-resizing] {
+        transition: none !important;
     }
+    section[data-testid="stSidebar"]:is([data-dm-mode="compact"], :not([data-dm-mode]):has(.dm-sidebar-compact)) {
+        width: var(--dm-rail-width) !important;
+    }
+    /* Hanya content wrapper, jangan ubah div resizer bawaan Streamlit. */
     section[data-testid="stSidebar"] [data-testid="stSidebarContent"] {
-        width: min(520px, 48vw) !important;
-        min-width: min(520px, 48vw) !important;
+        box-sizing: border-box !important;
+        display: block !important;
+        width: var(--dm-panel-width) !important;
+        min-width: var(--dm-panel-width) !important;
+        max-width: none !important;
         height: 100% !important;
         padding: 0 !important;
         overflow-x: hidden !important;
+        scrollbar-gutter: auto !important;
         visibility: visible !important;
     }
     section[data-testid="stSidebar"] [data-testid="stSidebarUserContent"] {
         box-sizing: border-box !important;
-        width: min(520px, 48vw) !important;
-        min-width: min(520px, 48vw) !important;
-        padding: 14px 12px !important;
+        position: relative !important;
+        width: 100% !important;
+        min-width: 0 !important;
+        max-width: none !important;
+        margin: 0 !important;
+        padding: 14px 14px !important;
         visibility: visible !important;
+        align-items: stretch !important;
+    }
+    section[data-testid="stSidebar"] [data-testid="stSidebarUserContent"] > div {
+        width: 100% !important;
+        min-width: 0 !important;
     }
     section[data-testid="stSidebar"] .stButton [data-testid="stTooltipIcon"],
     section[data-testid="stSidebar"] .stButton [data-testid="stTooltipHoverTarget"] {
@@ -633,57 +643,99 @@ st.markdown(
         box-shadow: none;
     }
 
-    /* Sidebar navigation: hierarchy rapi, rata kiri, dan jarak konsisten. */
-    section[data-testid="stSidebar"] .st-key-nav-main-data,
-    section[data-testid="stSidebar"] .st-key-nav-main-network {
-        background: #ffffff;
-        border: 1px solid #e2e8f0;
-        border-radius: 9px;
-        padding: 2px;
-        margin: 6px 0 3px;
-        box-shadow: 0 1px 2px rgba(15,23,42,.025);
+    /* Dua layer independen: posisi semua tombol tetap saat width bertransisi.
+       Rail tidak mengambil ruang layout; panel penuh tidak pernah menyusut. */
+    section[data-testid="stSidebar"] .st-key-dm-expanded-panel {
+        width: 100% !important;
+        min-width: 0 !important;
+        gap: 14px !important;
+        opacity: 1;
+        visibility: visible;
+        transition: opacity 160ms ease 70ms, visibility 0ms !important;
     }
-    section[data-testid="stSidebar"] .st-key-nav-main-data [data-testid="stVerticalBlock"],
-    section[data-testid="stSidebar"] .st-key-nav-main-network [data-testid="stVerticalBlock"] {
+    section[data-testid="stSidebar"] :is([data-testid="stLayoutWrapper"]:has(> .st-key-dm-rail), .st-key-dm-rail:not([data-testid="stLayoutWrapper"] > .st-key-dm-rail)) {
+        position: absolute !important;
+        top: 14px !important;
+        left: 0 !important;
+        width: var(--dm-rail-width) !important;
+        max-width: var(--dm-rail-width) !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        z-index: 5;
+    }
+    section[data-testid="stSidebar"] .st-key-dm-rail {
+        width: var(--dm-rail-width) !important;
+        gap: 14px !important;
+        align-items: center !important;
+        opacity: 0;
+        visibility: hidden;
+        pointer-events: none;
+        transition: opacity 100ms ease, visibility 0ms linear 100ms !important;
+    }
+    section[data-testid="stSidebar"]:is([data-dm-mode="compact"], :not([data-dm-mode]):has(.dm-sidebar-compact)) .st-key-dm-expanded-panel {
+        opacity: 0;
+        visibility: hidden;
+        pointer-events: none;
+        transition: opacity 100ms ease, visibility 0ms linear 100ms !important;
+    }
+    section[data-testid="stSidebar"]:is([data-dm-mode="compact"], :not([data-dm-mode]):has(.dm-sidebar-compact)) .st-key-dm-rail {
+        opacity: 1;
+        visibility: visible;
+        pointer-events: auto;
+        transition: opacity 150ms ease 110ms, visibility 0ms linear 110ms !important;
+    }
+
+    /* Kotak menu: border lengkap, termasuk di sisi kanan; tidak ada clip
+       setelah panel mencapai lebar akhirnya. */
+    section[data-testid="stSidebar"] :is(.st-key-nav-main-data, .st-key-nav-main-network) {
+        width: 100% !important;
+        min-width: 0 !important;
+        max-width: 100% !important;
+        box-sizing: border-box !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        border: 0 !important;
         gap: 0 !important;
     }
-    section[data-testid="stSidebar"] .st-key-nav-main-data .stButton button,
-    section[data-testid="stSidebar"] .st-key-nav-main-network .stButton button {
-        min-height: 42px !important;
+    section[data-testid="stSidebar"] :is(.st-key-nav-main-data, .st-key-nav-main-network) .stButton button {
         width: 100% !important;
+        min-height: 42px !important;
         display: flex !important;
+        align-items: center !important;
         justify-content: flex-start !important;
         text-align: left !important;
         padding: 7px 12px !important;
-        border: 0 !important;
-        border-radius: 7px !important;
-        background: transparent !important;
+        border: 1px solid #e2e8f0 !important;
+        border-radius: 9px !important;
+        background: #ffffff !important;
         color: #1e293b !important;
         font-size: 13px !important;
         font-weight: 650 !important;
         box-shadow: none !important;
+        box-sizing: border-box !important;
+        transition: background 140ms ease, border-color 140ms ease, color 140ms ease !important;
     }
-    section[data-testid="stSidebar"] .st-key-nav-main-data .stButton button:hover,
-    section[data-testid="stSidebar"] .st-key-nav-main-network .stButton button:hover {
+    section[data-testid="stSidebar"] :is(.st-key-nav-main-data, .st-key-nav-main-network) .stButton button:hover {
         background: #f1f5f9 !important;
+        border-color: #bfdbfe !important;
         color: #1d4ed8 !important;
+        transform: none !important;
     }
-    section[data-testid="stSidebar"] .st-key-nav-main-data .stButton button > div,
-    section[data-testid="stSidebar"] .st-key-nav-main-network .stButton button > div,
-    section[data-testid="stSidebar"] .st-key-nav-main-data .stButton button p,
-    section[data-testid="stSidebar"] .st-key-nav-main-network .stButton button p {
+    section[data-testid="stSidebar"] :is(.st-key-nav-main-data, .st-key-nav-main-network) .stButton button p {
         width: 100% !important;
         text-align: left !important;
-        justify-content: flex-start !important;
         margin: 0 !important;
+        white-space: nowrap !important;
     }
-    /* Semua menu/submenu tetap terpasang. Wrapper grid 0fr -> 1fr
-       membuat tinggi submenu mengikuti isi asli, bukan max-height tebakan. */
     section[data-testid="stSidebar"] .st-key-dm-nav-menu-list {
-        gap: 0 !important;
+        width: 100% !important;
+        min-width: 0 !important;
+        gap: 6px !important;
     }
-    section[data-testid="stSidebar"] .st-key-nav-motion-data,
-    section[data-testid="stSidebar"] .st-key-nav-motion-network {
+
+    /* Accordion hanya berubah tinggi saat grup diklik. Collapse rail tidak
+       mengubah display, grid-template-rows, atau marginnya. */
+    section[data-testid="stSidebar"] :is(.st-key-nav-motion-data, .st-key-nav-motion-network) {
         display: grid !important;
         grid-template-rows: 0fr;
         min-height: 0 !important;
@@ -692,88 +744,48 @@ st.markdown(
         opacity: 0;
         pointer-events: none;
         visibility: hidden;
+        transition: grid-template-rows 300ms cubic-bezier(.22,.75,.25,1),
+                    opacity 180ms ease, visibility 0s linear 300ms !important;
     }
-    section[data-testid="stSidebar"] .st-key-nav-motion-data > *,
-    section[data-testid="stSidebar"] .st-key-nav-motion-network > * {
+    section[data-testid="stSidebar"] :is(.st-key-nav-motion-data, .st-key-nav-motion-network) > * {
         min-height: 0 !important;
         overflow: hidden !important;
         gap: 0 !important;
     }
-    section[data-testid="stSidebar"]:has(.dm-menu-data-open) .st-key-nav-motion-data,
-    section[data-testid="stSidebar"]:has(.dm-menu-network-open) .st-key-nav-motion-network {
+    section[data-testid="stSidebar"]:is([data-dm-group="data"], :not([data-dm-group]):has(.dm-menu-data-open)) .st-key-nav-motion-data,
+    section[data-testid="stSidebar"]:is([data-dm-group="network"], :not([data-dm-group]):has(.dm-menu-network-open)) .st-key-nav-motion-network {
         grid-template-rows: 1fr;
         opacity: 1;
         visibility: visible;
         pointer-events: auto;
+        transition: grid-template-rows 300ms cubic-bezier(.22,.75,.25,1),
+                    opacity 180ms ease, visibility 0s !important;
     }
-    /* Animasi 220 ms hanya pada aksi toggle submenu di sidebar lebar.
-       Saat rail dibuka/ditutup, marker ini tidak dipasang: tidak ada loncat
-       atau animasi tambahan dari menu yang sedang dipulihkan. */
-    section[data-testid="stSidebar"]:has(.dm-sidebar-expanded.dm-motion-submenu) .st-key-nav-motion-data,
-    section[data-testid="stSidebar"]:has(.dm-sidebar-expanded.dm-motion-submenu) .st-key-nav-motion-network {
-        transition: grid-template-rows 340ms cubic-bezier(.22,.75,.25,1),
-                    opacity 260ms ease,
-                    visibility 0s linear 340ms !important;
-    }
-    section[data-testid="stSidebar"]:has(.dm-sidebar-expanded.dm-motion-submenu.dm-menu-data-open) .st-key-nav-motion-data,
-    section[data-testid="stSidebar"]:has(.dm-sidebar-expanded.dm-motion-submenu.dm-menu-network-open) .st-key-nav-motion-network {
-        transition: grid-template-rows 340ms cubic-bezier(.22,.75,.25,1),
-                    opacity 260ms ease,
-                    visibility 0s linear 0s !important;
-    }
-    /* Jangan render ruang submenu atau caption di rail ringkas. */
-    section[data-testid="stSidebar"]:has(.dm-sidebar-compact) .st-key-nav-motion-data,
-    section[data-testid="stSidebar"]:has(.dm-sidebar-compact) [data-testid="stLayoutWrapper"]:has(> .st-key-nav-motion-data),
-    section[data-testid="stSidebar"]:has(.dm-sidebar-compact) .st-key-nav-motion-network,
-    section[data-testid="stSidebar"]:has(.dm-sidebar-compact) [data-testid="stLayoutWrapper"]:has(> .st-key-nav-motion-network),
-    section[data-testid="stSidebar"]:has(.dm-sidebar-compact) .st-key-dm-menu-caption,
-    section[data-testid="stSidebar"]:has(.dm-sidebar-compact) [data-testid="stLayoutWrapper"]:has(> .st-key-dm-menu-caption),
-    section[data-testid="stSidebar"]:has(.dm-sidebar-compact) .st-key-dm-sidebar-divider,
-    section[data-testid="stSidebar"]:has(.dm-sidebar-compact) [data-testid="stLayoutWrapper"]:has(> .st-key-dm-sidebar-divider) {
-        display: none !important;
-    }
-    section[data-testid="stSidebar"]:has(.dm-sidebar-compact) .st-key-dm-nav-menu-list {
-        gap: 16px !important;
-    }
-    section[data-testid="stSidebar"]:has(.dm-sidebar-compact) .st-key-nav-motion-data,
-    section[data-testid="stSidebar"]:has(.dm-sidebar-compact) .st-key-nav-motion-network,
-    section[data-testid="stSidebar"]:has(.dm-sidebar-expanded.dm-motion-none) .st-key-nav-motion-data,
-    section[data-testid="stSidebar"]:has(.dm-sidebar-expanded.dm-motion-none) .st-key-nav-motion-network {
+    section[data-testid="stSidebar"][data-dm-suspend-accordion] :is(.st-key-nav-motion-data, .st-key-nav-motion-network) {
         transition: none !important;
-        animation: none !important;
     }
-    @media (prefers-reduced-motion: reduce) {
-        section[data-testid="stSidebar"]:has(.dm-sidebar-expanded.dm-motion-submenu) .st-key-nav-motion-data,
-        section[data-testid="stSidebar"]:has(.dm-sidebar-expanded.dm-motion-submenu) .st-key-nav-motion-network {
-            transition: none !important;
-        }
-    }
-    /* Panel submenu dibuat sederhana: satu garis hierarki, tanpa kotak bertumpuk. */
-    section[data-testid="stSidebar"] .st-key-nav-sub-data,
-    section[data-testid="stSidebar"] .st-key-nav-sub-network {
+
+    /* Panel submenu lama dipertahankan. */
+    section[data-testid="stSidebar"] :is(.st-key-nav-sub-data, .st-key-nav-sub-network) {
         background: #f8fafc;
         border: 0;
         border-left: 2px solid #dbe5f2;
         border-radius: 0 8px 8px 0;
-        margin: 1px 0 9px 16px;
-        width: calc(100% - 16px) !important;
-        max-width: calc(100% - 16px) !important;
+        margin: 0 0 3px 12px;
+        width: calc(100% - 12px) !important;
+        max-width: calc(100% - 12px) !important;
         box-sizing: border-box !important;
-        padding: 4px 5px 4px 9px;
-    }
-    section[data-testid="stSidebar"] .st-key-nav-sub-data [data-testid="stVerticalBlock"],
-    section[data-testid="stSidebar"] .st-key-nav-sub-network [data-testid="stVerticalBlock"] {
+        padding: 4px 5px 4px 7px;
         gap: 2px !important;
     }
-    section[data-testid="stSidebar"] .st-key-nav-sub-data .stButton button,
-    section[data-testid="stSidebar"] .st-key-nav-sub-network .stButton button {
+    section[data-testid="stSidebar"] :is(.st-key-nav-sub-data, .st-key-nav-sub-network) .stButton button {
         min-height: 35px !important;
         width: 100% !important;
         display: flex !important;
         align-items: center !important;
         justify-content: flex-start !important;
         text-align: left !important;
-        padding: 6px 9px !important;
+        padding: 6px 8px !important;
         border: 0 !important;
         border-radius: 6px !important;
         background: transparent !important;
@@ -783,170 +795,141 @@ st.markdown(
         box-shadow: none !important;
         transition: none !important;
     }
-    section[data-testid="stSidebar"] .st-key-nav-sub-data .stButton button:hover,
-    section[data-testid="stSidebar"] .st-key-nav-sub-network .stButton button:hover {
+    section[data-testid="stSidebar"] :is(.st-key-nav-sub-data, .st-key-nav-sub-network) .stButton button:hover {
         background: #edf3ff !important;
         color: #1d4ed8 !important;
+        transform: none !important;
     }
-    /* Halaman aktif ditandai lembut, bukan blok biru pekat. */
-    section[data-testid="stSidebar"] .st-key-nav-sub-data .stButton button[kind="primary"],
-    section[data-testid="stSidebar"] .st-key-nav-sub-network .stButton button[kind="primary"] {
+    section[data-testid="stSidebar"] :is(.st-key-nav-sub-data, .st-key-nav-sub-network) .stButton button[kind="primary"] {
         background: #e8f0ff !important;
         color: #1d4ed8 !important;
         font-weight: 700 !important;
         box-shadow: inset 2px 0 0 #1d4ed8 !important;
     }
-    section[data-testid="stSidebar"] .st-key-nav-sub-data .stButton button > div,
-    section[data-testid="stSidebar"] .st-key-nav-sub-network .stButton button > div,
-    section[data-testid="stSidebar"] .st-key-nav-sub-data .stButton button p,
-    section[data-testid="stSidebar"] .st-key-nav-sub-network .stButton button p {
+    section[data-testid="stSidebar"] :is(.st-key-nav-sub-data, .st-key-nav-sub-network) .stButton button p {
         width: 100% !important;
         text-align: left !important;
-        justify-content: flex-start !important;
         margin: 0 !important;
     }
-    
-    /* Tombol tutup di pojok kanan atas. Tetap ada hit area meski ikon transparan,
-       jadi tidak memengaruhi posisi menu ketika kursor datang/pergi. */
+
+    /* Tombol tutup tetap hover-only; posisinya di sisi kanan panel lebar. */
     section[data-testid="stSidebar"] .st-key-dm-sidebar-toggle .stButton {
-        width: 100% !important;
-        max-width: none !important;
         display: flex !important;
-        justify-content: center !important;
-        margin: 0 auto !important;
+        justify-content: flex-end !important;
+        width: 100% !important;
     }
     section[data-testid="stSidebar"] .st-key-dm-sidebar-toggle .stButton button {
+        opacity: 0;
         width: 44px !important;
-        min-height: 44px !important;
         height: 44px !important;
+        min-height: 44px !important;
         padding: 0 !important;
-        display: flex !important;
+        border: 0 !important;
         justify-content: center !important;
         align-items: center !important;
-        font-size: 20px !important;
-        font-weight: 650 !important;
-        border: 0 !important;
+        color: #1d4ed8 !important;
+        transition: opacity 120ms ease, background 120ms ease !important;
         box-shadow: none !important;
-        border-radius: 9px !important;
+        transform: none !important;
     }
     section[data-testid="stSidebar"] .st-key-dm-sidebar-toggle .stButton button p {
         font-size: 20px !important;
-        line-height: 1.2 !important;
         text-align: center !important;
+        line-height: 1 !important;
         margin: 0 !important;
     }
-    section[data-testid="stSidebar"]:not(:has(.dm-sidebar-compact)) .st-key-dm-sidebar-toggle .stButton button {
-        opacity: 0 !important;
-    }
-    section[data-testid="stSidebar"]:not(:has(.dm-sidebar-compact)) .st-key-dm-sidebar-toggle .stButton button:hover,
-    section[data-testid="stSidebar"]:not(:has(.dm-sidebar-compact)) .st-key-dm-sidebar-toggle .stButton button:focus-visible {
-        opacity: 1 !important;
+    section[data-testid="stSidebar"] .st-key-dm-sidebar-toggle .stButton button:is(:hover,:focus-visible) {
+        opacity: 1;
         background: #eff6ff !important;
-        color: #1d4ed8 !important;
     }
-    /* Perangkat sentuh tidak memiliki hover; tombol harus tetap terlihat. */
     @media (hover: none), (pointer: coarse) {
-        section[data-testid="stSidebar"]:not(:has(.dm-sidebar-compact)) .st-key-dm-sidebar-toggle .stButton button {
-            opacity: 1 !important;
-        }
+        section[data-testid="stSidebar"] .st-key-dm-sidebar-toggle .stButton button { opacity: 1; }
     }
 
-    /* Rail ringkas: hanya hamburger dan dua ikon menu. */
-    :root:has(.dm-sidebar-compact) { --dm-sidebar-width: var(--dm-rail-width); }
-    section[data-testid="stSidebar"]:has(.dm-sidebar-compact) {
-        width: var(--dm-rail-width) !important;
-        min-width: var(--dm-rail-width) !important;
-        max-width: var(--dm-rail-width) !important;
-        flex: 0 0 var(--dm-rail-width) !important;
-    }
-    section[data-testid="stSidebar"]:has(.dm-sidebar-compact) [data-testid="stSidebarResizer"],
-    section[data-testid="stSidebar"]:has(.dm-sidebar-compact) [data-testid="stSidebarResizeHandle"] {
-        display: none !important;
-    }
-    section[data-testid="stSidebar"]:has(.dm-sidebar-compact) > div,
-    section[data-testid="stSidebar"]:has(.dm-sidebar-compact) [data-testid="stSidebarContent"],
-    section[data-testid="stSidebar"]:has(.dm-sidebar-compact) [data-testid="stSidebarUserContent"] {
-        width: var(--dm-rail-width) !important;
-        min-width: var(--dm-rail-width) !important;
-        max-width: var(--dm-rail-width) !important;
-    }
-    section[data-testid="stSidebar"]:has(.dm-sidebar-compact) [data-testid="stSidebarUserContent"] {
-        padding: 14px 8px !important;
-    }
-    section[data-testid="stSidebar"]:has(.dm-sidebar-compact) .st-key-dm-sidebar-toggle .stButton {
+    /* Streamlit membungkus isi tombol dengan flex yang default-nya center. */
+    section[data-testid="stSidebar"] :is(.st-key-nav-main-data,.st-key-nav-main-network,.st-key-nav-sub-data,.st-key-nav-sub-network) .stButton button > div,
+    section[data-testid="stSidebar"] :is(.st-key-nav-main-data,.st-key-nav-main-network,.st-key-nav-sub-data,.st-key-nav-sub-network) .stButton button > div > span {
         width: 100% !important;
+        min-width: 0 !important;
+        justify-content: flex-start !important;
+        margin: 0 !important;
+    }
+    section[data-testid="stSidebar"] :is(.st-key-nav-main-data,.st-key-nav-main-network,.st-key-nav-sub-data,.st-key-nav-sub-network) .stButton button [data-testid="stMarkdownContainer"] {
+        min-width: 0 !important;
         max-width: 100% !important;
+    }
+
+    /* Rail 76px, semua tiga tombol 44px tepat di sumbu tengah yang sama.
+       Jangan pakai emoji pseudo dengan padding berbeda di setiap tombol. */
+    section[data-testid="stSidebar"] .st-key-dm-rail > * {
+        width: 44px !important;
+        max-width: 44px !important;
+        min-width: 44px !important;
         margin: 0 auto !important;
     }
-    section[data-testid="stSidebar"]:has(.dm-sidebar-compact) .st-key-nav-main-data,
-    section[data-testid="stSidebar"]:has(.dm-sidebar-compact) .st-key-nav-main-network {
-        width: 100% !important;
-        max-width: 100% !important;
-        margin: 0 auto !important;
-        border: 0 !important;
-        background: transparent !important;
-        box-shadow: none !important;
+    section[data-testid="stSidebar"] .st-key-dm-rail .stButton,
+    section[data-testid="stSidebar"] .st-key-dm-rail .stButton button {
+        width: 44px !important;
+        max-width: 44px !important;
+        min-width: 44px !important;
+        height: 44px !important;
+        min-height: 44px !important;
         padding: 0 !important;
-    }
-    section[data-testid="stSidebar"]:has(.dm-sidebar-compact) .st-key-nav-main-data .stButton,
-    section[data-testid="stSidebar"]:has(.dm-sidebar-compact) .st-key-nav-main-network .stButton {
-        width: 46px !important;
-        max-width: 46px !important;
-        margin-left: auto !important;
-        margin-right: auto !important;
-    }
-    section[data-testid="stSidebar"]:has(.dm-sidebar-compact) .st-key-nav-main-data .stButton button,
-    section[data-testid="stSidebar"]:has(.dm-sidebar-compact) .st-key-nav-main-network .stButton button {
-        width: 46px !important;
+        margin: 0 auto !important;
+        box-sizing: border-box !important;
+        display: flex !important;
         justify-content: center !important;
         align-items: center !important;
-        text-align: center !important;
-        padding: 0 !important;
-        min-height: 46px !important;
-        font-size: 0 !important;
+        border: 1px solid transparent !important;
         border-radius: 9px !important;
-    }
-    section[data-testid="stSidebar"]:has(.dm-sidebar-compact) .st-key-nav-main-data .stButton button > div,
-    section[data-testid="stSidebar"]:has(.dm-sidebar-compact) .st-key-nav-main-network .stButton button > div {
-        width: auto !important;
-        justify-content: center !important;
-        margin: 0 !important;
-    }
-    /* Nama asli tombol tetap sama (aksesibilitas + identitas widget stabil).
-       Pada rail, CSS saja yang mengganti tampilan label menjadi ikon. */
-    section[data-testid="stSidebar"]:has(.dm-sidebar-compact) .st-key-nav-main-data .stButton button p,
-    section[data-testid="stSidebar"]:has(.dm-sidebar-compact) .st-key-nav-main-network .stButton button p {
-        width: auto !important;
-        text-align: center !important;
-        font-size: 0 !important;
-        line-height: 0 !important;
-        margin: 0 !important;
-    }
-    section[data-testid="stSidebar"]:has(.dm-sidebar-compact) .st-key-nav-main-data .stButton button p::before,
-    section[data-testid="stSidebar"]:has(.dm-sidebar-compact) .st-key-nav-main-network .stButton button p::before {
-        display: block;
-        font-size: 21px;
-        line-height: 1.2;
-    }
-    section[data-testid="stSidebar"]:has(.dm-sidebar-compact) .st-key-nav-main-data .stButton button p::before {
-        content: "📂";
-    }
-    section[data-testid="stSidebar"]:has(.dm-sidebar-compact) .st-key-nav-main-network .stButton button p::before {
-        content: "🌐";
-    }
-    section[data-testid="stSidebar"]:has(.dm-sidebar-compact) .stButton button:hover {
-        background: #eff6ff !important;
-    }
-    section[data-testid="stSidebar"]:has(.dm-sidebar-compact.dm-active-data) .st-key-nav-main-data .stButton button,
-    section[data-testid="stSidebar"]:has(.dm-sidebar-compact.dm-active-network) .st-key-nav-main-network .stButton button {
-        background: #e8f0ff !important;
+        box-shadow: none !important;
+        transform: none !important;
         color: #1d4ed8 !important;
-        box-shadow: inset 3px 0 0 #1d4ed8 !important;
+    }
+    section[data-testid="stSidebar"] .st-key-dm-rail .stButton button p {
+        margin: 0 !important;
+        padding: 0 !important;
+        text-align: center !important;
+        font-size: 20px !important;
+        line-height: 1 !important;
+    }
+    section[data-testid="stSidebar"] .st-key-dm-rail .stButton button:hover {
+        background: #eff6ff !important;
+        border-color: #bfdbfe !important;
+    }
+    section[data-testid="stSidebar"]:has(.dm-active-data) .st-key-dm_rail_data button,
+    section[data-testid="stSidebar"]:has(.dm-active-network) .st-key-dm_rail_network button {
+        background: #e8f0ff !important;
+        border-color: #dbeafe !important;
+        box-shadow: inset 2px 0 0 #2563eb !important;
     }
 
-    /* Di HP, sidebar lebar tampil di atas konten (bukan memampatkan halaman). */
+    section[data-testid="stSidebar"] :is([data-dm-resize-handle], div:has(> [data-testid="stSidebarResizeHandle"])) {
+        right: 0 !important;
+        width: 8px !important;
+        z-index: 21 !important;
+        cursor: col-resize !important;
+    }
+    section[data-testid="stSidebar"]:is([data-dm-mode="compact"], :not([data-dm-mode]):has(.dm-sidebar-compact)) :is([data-testid="stSidebarResizer"], [data-testid="stSidebarResizeHandle"], [data-dm-resize-handle]) {
+        visibility: hidden !important;
+        pointer-events: none !important;
+    }
+    /* Pembungkus iframe controller tidak boleh menambah ruang pada halaman. */
+    [data-testid="stLayoutWrapper"]:has(> .st-key-dm-sidebar-controller),
+    .st-key-dm-sidebar-controller {
+        position: absolute !important;
+        height: 0 !important;
+        min-height: 0 !important;
+        width: 0 !important;
+        overflow: hidden !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        pointer-events: none !important;
+    }
+
     @media (max-width: 640px) {
         section[data-testid="stSidebar"] {
+            --dm-panel-width: min(var(--dm-native-width, 300px), 85vw);
             position: fixed !important;
             top: var(--dm-header-height) !important;
             height: calc(100vh - var(--dm-header-height)) !important;
@@ -954,21 +937,15 @@ st.markdown(
             padding-top: 0 !important;
             z-index: 999991 !important;
         }
-        section[data-testid="stSidebar"]:not(:has(.dm-sidebar-compact)) {
-            width: min(280px, 85vw) !important;
-            min-width: min(240px, 85vw) !important;
-            max-width: 85vw !important;
-            box-shadow: 6px 0 20px rgba(15,23,42,.12);
-        }
-        section[data-testid="stSidebar"]:not(:has(.dm-sidebar-compact)) > div,
-        section[data-testid="stSidebar"]:not(:has(.dm-sidebar-compact)) [data-testid="stSidebarContent"],
-        section[data-testid="stSidebar"]:not(:has(.dm-sidebar-compact)) [data-testid="stSidebarUserContent"] {
-            width: min(280px, 85vw) !important;
-            min-width: min(240px, 85vw) !important;
-        }
         .stApp [data-testid="stMain"] {
             margin-left: var(--dm-rail-width) !important;
             width: calc(100% - var(--dm-rail-width)) !important;
+        }
+    }
+    @media (prefers-reduced-motion: reduce) {
+        section[data-testid="stSidebar"],
+        section[data-testid="stSidebar"] :is(.st-key-dm-rail,.st-key-dm-expanded-panel,.st-key-nav-motion-data,.st-key-nav-motion-network) {
+            transition: none !important;
         }
     }
 
@@ -1193,74 +1170,227 @@ with st.sidebar:
         unsafe_allow_html=True,
     )
 
-    # Tombol tutup memakai << dan hanya terlihat saat hover pada desktop.
-    # Hamburger tetap tampil dalam rail ringkas.
-    with st.container(key="dm-sidebar-toggle"):
-        st.button(
-            "☰" if sidebar_ringkas else "<<",
-            key="dm_sidebar_toggle_button",
-            use_container_width=True,
-            on_click=toggle_sidebar_ringkas,
-        )
-
-    with st.container(key="dm-menu-caption"):
-        st.caption("MENU UTAMA")
-
-    # Semua container navigasi tetap dirender dengan urutan dan key yang sama.
-    # CSS mengatur animasi wrapper grid tanpa expander bawaan Streamlit.
-    with st.container(key="dm-nav-menu-list"):
-        with st.container(key="nav-main-data"):
+    with st.container(key="dm-expanded-panel"):
+        # Tombol tutup di panel lebar.
+        with st.container(key="dm-sidebar-toggle"):
             st.button(
-                "📂  Data Searching",
-                key="toggle_data_searching",
+                "<<",
+                key="dm_sidebar_toggle_button",
                 use_container_width=True,
-                on_click=toggle_kelompok_menu,
-                args=("Data Searching",),
+                on_click=toggle_sidebar_ringkas,
             )
 
-        with st.container(key="nav-motion-data"):
-            with st.container(key="nav-sub-data"):
-                for label, nama_halaman, key in [
-                    ("Kelola Data Migrasi ONU", "Kelola Data Migrasi ONU", "nav_kelola_migrasi"),
-                    ("Search Migrasi ONU", "Search Migrasi ONU", "nav_search_migrasi"),
-                ]:
-                    marker = "●" if st.session_state["halaman_navigasi"] == nama_halaman else "○"
-                    st.button(
-                        f"{marker}  {label}",
-                        key=key,
-                        use_container_width=True,
-                        type="primary" if st.session_state["halaman_navigasi"] == nama_halaman else "secondary",
-                        on_click=pilih_halaman_sidebar,
-                        args=(nama_halaman, "Data Searching"),
-                    )
+        with st.container(key="dm-menu-caption"):
+            st.caption("MENU UTAMA")
 
-        with st.container(key="nav-main-network"):
-            st.button(
-                "🌐  Network Management",
-                key="toggle_network_management",
-                use_container_width=True,
-                on_click=toggle_kelompok_menu,
-                args=("Network Management",),
+        # Semua container navigasi tetap dirender dengan urutan dan key yang sama.
+        # CSS mengatur animasi wrapper grid tanpa expander bawaan Streamlit.
+        with st.container(key="dm-nav-menu-list"):
+            with st.container(key="nav-main-data"):
+                st.button(
+                    "📂  Data Searching",
+                    key="toggle_data_searching",
+                    use_container_width=True,
+                    on_click=toggle_kelompok_menu,
+                    args=("Data Searching",),
+                )
+
+            with st.container(key="nav-motion-data"):
+                with st.container(key="nav-sub-data"):
+                    for label, nama_halaman, key in [
+                        ("Kelola Data Migrasi ONU", "Kelola Data Migrasi ONU", "nav_kelola_migrasi"),
+                        ("Search Migrasi ONU", "Search Migrasi ONU", "nav_search_migrasi"),
+                    ]:
+                        marker = "●" if st.session_state["halaman_navigasi"] == nama_halaman else "○"
+                        st.button(
+                            f"{marker}  {label}",
+                            key=key,
+                            use_container_width=True,
+                            type="primary" if st.session_state["halaman_navigasi"] == nama_halaman else "secondary",
+                            on_click=pilih_halaman_sidebar,
+                            args=(nama_halaman, "Data Searching"),
+                        )
+
+            with st.container(key="nav-main-network"):
+                st.button(
+                    "🌐  Network Management",
+                    key="toggle_network_management",
+                    use_container_width=True,
+                    on_click=toggle_kelompok_menu,
+                    args=("Network Management",),
+                )
+
+            with st.container(key="nav-motion-network"):
+                with st.container(key="nav-sub-network"):
+                    for index, nama_halaman in enumerate(halaman_network):
+                        marker = "●" if st.session_state["halaman_navigasi"] == nama_halaman else "○"
+                        st.button(
+                            f"{marker}  {nama_halaman}",
+                            key=f"nav_network_{index}",
+                            use_container_width=True,
+                            type="primary" if st.session_state["halaman_navigasi"] == nama_halaman else "secondary",
+                            on_click=pilih_halaman_sidebar,
+                            args=(nama_halaman, "Network Management"),
+                        )
+
+        with st.container(key="dm-sidebar-divider"):
+            st.markdown(
+                "<div style='height:1px;background:#e2e8f0;margin:13px 0 8px;'></div>",
+                unsafe_allow_html=True,
             )
 
-        with st.container(key="nav-motion-network"):
-            with st.container(key="nav-sub-network"):
-                for index, nama_halaman in enumerate(halaman_network):
-                    marker = "●" if st.session_state["halaman_navigasi"] == nama_halaman else "○"
-                    st.button(
-                        f"{marker}  {nama_halaman}",
-                        key=f"nav_network_{index}",
-                        use_container_width=True,
-                        type="primary" if st.session_state["halaman_navigasi"] == nama_halaman else "secondary",
-                        on_click=pilih_halaman_sidebar,
-                        args=(nama_halaman, "Network Management"),
-                    )
+    # Rail terpisah agar tidak menata ulang panel panjang saat toggle.
+    with st.container(key="dm-rail"):
+        st.button("☰", key="dm_rail_open", use_container_width=True, on_click=toggle_sidebar_ringkas)
+        st.button("📂", key="dm_rail_data", use_container_width=True,
+                  on_click=toggle_kelompok_menu, args=("Data Searching",))
+        st.button("🌐", key="dm_rail_network", use_container_width=True,
+                  on_click=toggle_kelompok_menu, args=("Network Management",))
 
-    with st.container(key="dm-sidebar-divider"):
-        st.markdown(
-            "<div style='height:1px;background:#e2e8f0;margin:13px 0 8px;'></div>",
-            unsafe_allow_html=True,
-        )
+# Collapse dan kelompok menu adalah perubahan visual lokal. Jangan tunggu rerun
+# Python untuk memulai animasi. Tombol halaman tetap memakai callback Streamlit.
+# Fallback callback asli tetap berfungsi apabila host memblokir JavaScript.
+with st.container(key="dm-sidebar-controller"):
+    components.html(
+        r"""
+        <script>
+        (() => {
+            let w, d;
+            try { w = window.parent; d = w.document; } catch (_) { return; }
+            if (w.__dmSidebarControllerV10) {
+                w.__dmSidebarControllerV10.sync();
+                return;
+            }
+            const state = { mode: null, group: null, frame: 0 };
+            const getSidebar = () => d.querySelector('section[data-testid="stSidebar"]');
+            const attr = (el, name, val) => {
+                if (el && el.getAttribute(name) !== val) el.setAttribute(name, val);
+            };
+            const inert = (el, yes) => {
+                if (el && el.inert !== yes) el.inert = yes;
+            };
+            let watched = null;
+            const widthObserver = new w.MutationObserver(() => syncWidth());
+            function syncWidth() {
+                const s = getSidebar();
+                if (!s) return;
+                const value = s.style.width;
+                if (/^\d+(\.\d+)?px$/.test(value) && s.style.getPropertyValue('--dm-native-width') !== value) {
+                    s.style.setProperty('--dm-native-width', value);
+                }
+            }
+            function sync() {
+                state.frame = 0;
+                const s = getSidebar();
+                const marker = s && s.querySelector('.dm-sidebar-state');
+                if (!marker) return;
+                if (state.mode === null) {
+                    state.mode = marker.classList.contains('dm-sidebar-compact') ? 'compact' : 'expanded';
+                    state.group = marker.classList.contains('dm-menu-data-open') ? 'data' :
+                        marker.classList.contains('dm-menu-network-open') ? 'network' : 'none';
+                }
+                if (watched !== s) {
+                    widthObserver.disconnect();
+                    widthObserver.observe(s, {attributes:true, attributeFilter:['style']});
+                    watched = s;
+                }
+                syncWidth();
+                attr(s, 'data-dm-mode', state.mode);
+                attr(s, 'data-dm-group', state.group);
+                // Streamlit menempatkan resize hit target di wrapper luar.
+                const handle = s.querySelector('[data-testid="stSidebarResizeHandle"]');
+                if (handle && handle.parentElement && handle.parentElement !== s)
+                    attr(handle.parentElement, 'data-dm-resize-handle', '');
+                else {
+                    const legacyHandle = s.querySelector('[data-testid="stSidebarResizer"]');
+                    attr(legacyHandle, 'data-dm-resize-handle', '');
+                }
+                inert(s.querySelector('.st-key-dm-expanded-panel'), state.mode === 'compact');
+                inert(s.querySelector('.st-key-dm-rail'), state.mode !== 'compact');
+                for (const [selector, label] of [
+                    ['.st-key-dm_rail_open button','Buka sidebar'],
+                    ['.st-key-dm_rail_data button','Buka Data Searching'],
+                    ['.st-key-dm_rail_network button','Buka Network Management'],
+                    ['.st-key-dm-sidebar-toggle button','Tutup sidebar']
+                ]) attr(s.querySelector(selector), 'aria-label', label);
+                for (const [selector, group] of [
+                    ['.st-key-nav-main-data button','data'],
+                    ['.st-key-nav-main-network button','network']
+                ]) attr(s.querySelector(selector), 'aria-expanded', String(state.group === group));
+            }
+            const schedule = () => {
+                if (!state.frame) state.frame = w.requestAnimationFrame(sync);
+            };
+            // Delegasi event di document capture menjaga tombol tetap bekerja
+            // walaupun node-nya dirender ulang saat user memilih halaman.
+            d.addEventListener('click', e => {
+                const btn = e.target.closest && e.target.closest('button');
+                const s = btn && btn.closest('section[data-testid="stSidebar"]');
+                if (!s) return;
+                const railOpen = btn.closest('.st-key-dm_rail_open');
+                const close = btn.closest('.st-key-dm-sidebar-toggle');
+                const railData = btn.closest('.st-key-dm_rail_data');
+                const railNetwork = btn.closest('.st-key-dm_rail_network');
+                const data = btn.closest('.st-key-nav-main-data');
+                const network = btn.closest('.st-key-nav-main-network');
+                if (!(railOpen || close || railData || railNetwork || data || network)) return;
+                e.preventDefault();
+                e.stopImmediatePropagation();
+                sync();
+                if (railOpen || close || railData || railNetwork) {
+                    // Mode sidebar berubah tanpa mengubah tinggi submenu.
+                    // Jika ikon rail memilih grup lain, pasang grup baru sebelum
+                    // panel mulai tampak dan matikan accordion untuk satu frame.
+                    s.setAttribute('data-dm-suspend-accordion','');
+                    state.mode = close ? 'compact' : 'expanded';
+                    if (railData) state.group = 'data';
+                    if (railNetwork) state.group = 'network';
+                    sync();
+                    w.requestAnimationFrame(() => w.requestAnimationFrame(() => {
+                        s.removeAttribute('data-dm-suspend-accordion');
+                    }));
+                    // Jangan biarkan fokus berada di layer yang kini inert.
+                    const keyboard = e.detail === 0;
+                    if (keyboard) {
+                        const target = s.querySelector(close ?
+                            '.st-key-dm_rail_open button' :
+                            railData ? '.st-key-nav-main-data button' :
+                            railNetwork ? '.st-key-nav-main-network button' :
+                            '.st-key-dm-sidebar-toggle button');
+                        if (target) w.setTimeout(() => target.focus({preventScroll:true}), 180);
+                    }
+                } else {
+                    const group = data ? 'data' : 'network';
+                    state.group = state.group === group ? 'none' : group;
+                    sync();
+                }
+            }, true);
+            // Resizing tetap native Streamlit; width transition hanya untuk toggle.
+            d.addEventListener('pointerdown', e => {
+                const s = getSidebar();
+                if (!s || state.mode !== 'expanded') return;
+                if (e.target.closest('[data-dm-resize-handle],[data-testid="stSidebarResizer"],[data-testid="stSidebarResizeHandle"]')) {
+                    s.setAttribute('data-dm-resizing','');
+                }
+            }, true);
+            const stopResize = () => {
+                const s = getSidebar();
+                if (s) s.removeAttribute('data-dm-resizing');
+            };
+            w.addEventListener('pointerup', stopResize, true);
+            w.addEventListener('pointercancel', stopResize, true);
+            w.addEventListener('blur', stopResize);
+            new w.MutationObserver(schedule).observe(d.body, {childList:true, subtree:true});
+            w.__dmSidebarControllerV10 = { sync };
+            sync();
+        })();
+        </script>
+        """,
+        height=0,
+        width=0,
+        scrolling=False,
+    )
+
 
 halaman = st.session_state["halaman_navigasi"]
 
