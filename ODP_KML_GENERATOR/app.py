@@ -782,6 +782,11 @@ st.markdown(
         visibility: visible;
         transition: opacity 160ms ease 70ms, visibility 0ms !important;
     }
+
+    section[data-testid="stSidebar"] .st-key-dm-menu-caption {
+    margin-top: -18px !important;
+    margin-bottom: -5px !important;
+    }
     section[data-testid="stSidebar"] :is([data-testid="stLayoutWrapper"]:has(> .st-key-dm-rail), .st-key-dm-rail:not([data-testid="stLayoutWrapper"] > .st-key-dm-rail)) {
         position: absolute !important;
         top: 14px !important;
