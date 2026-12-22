@@ -98,10 +98,16 @@ st.markdown(
     html, body, .stApp { color-scheme: light !important; }
     .stApp { background: var(--canvas); color: var(--ink); }
     .block-container {
-        padding-top: 6rem;
-        padding-bottom: 3rem;
-        max-width: 1440px;
+    padding-top: 6rem;
+    padding-bottom: 3rem;
+    padding-left: 0.5rem !important;
+    padding-right: 0.5rem !important;
+    max-width: 100% !important;
+    width: 100% !important;
+    margin: 0 auto !important;
+    box-sizing: border-box;
     }
+    
     section[data-testid="stSidebar"] {
         background: #ffffff;
         border-right: 1px solid var(--line);
