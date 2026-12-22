@@ -495,15 +495,15 @@ with st.sidebar:
     st.markdown(
         """
         <style>
-        /* Sidebar navigation: clear hierarchy, compact spacing, separate menu cards. */
+        /* Sidebar navigation: hierarchy rapi, rata kiri, dan jarak konsisten. */
         section[data-testid="stSidebar"] .st-key-nav-main-data,
         section[data-testid="stSidebar"] .st-key-nav-main-network {
-            background: #f8fafc;
-            border: 1px solid #dbe3ee;
-            border-radius: 11px;
-            padding: 3px;
-            margin: 7px 0 5px;
-            box-shadow: 0 1px 3px rgba(15,23,42,.045);
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 9px;
+            padding: 2px;
+            margin: 6px 0 3px;
+            box-shadow: 0 1px 2px rgba(15,23,42,.025);
         }
         section[data-testid="stSidebar"] .st-key-nav-main-data [data-testid="stVerticalBlock"],
         section[data-testid="stSidebar"] .st-key-nav-main-network [data-testid="stVerticalBlock"] {
@@ -511,25 +511,35 @@ with st.sidebar:
         }
         section[data-testid="stSidebar"] .st-key-nav-main-data .stButton > button,
         section[data-testid="stSidebar"] .st-key-nav-main-network .stButton > button {
-            min-height: 43px !important;
+            min-height: 42px !important;
             width: 100% !important;
+            display: flex !important;
             justify-content: flex-start !important;
             text-align: left !important;
-            padding: 8px 12px !important;
+            padding: 7px 12px !important;
             border: 0 !important;
-            border-radius: 8px !important;
+            border-radius: 7px !important;
             background: transparent !important;
-            color: #172033 !important;
+            color: #1e293b !important;
             font-size: 13px !important;
-            font-weight: 700 !important;
+            font-weight: 650 !important;
             box-shadow: none !important;
         }
         section[data-testid="stSidebar"] .st-key-nav-main-data .stButton > button:hover,
         section[data-testid="stSidebar"] .st-key-nav-main-network .stButton > button:hover {
-            background: #eaf1ff !important;
+            background: #f1f5f9 !important;
             color: #1d4ed8 !important;
         }
-        /* Header expander disembunyikan; tombol menu utama tetap menjadi pemicu. */
+        section[data-testid="stSidebar"] .st-key-nav-main-data .stButton > button > div,
+        section[data-testid="stSidebar"] .st-key-nav-main-network .stButton > button > div,
+        section[data-testid="stSidebar"] .st-key-nav-main-data .stButton > button p,
+        section[data-testid="stSidebar"] .st-key-nav-main-network .stButton > button p {
+            width: 100% !important;
+            text-align: left !important;
+            justify-content: flex-start !important;
+            margin: 0 !important;
+        }
+        /* Header expander disembunyikan; tombol utama menjadi pemicu submenu. */
         section[data-testid="stSidebar"] .st-key-nav-expander-data [data-testid="stExpander"] > details > summary,
         section[data-testid="stSidebar"] .st-key-nav-expander-network [data-testid="stExpander"] > details > summary {
             display: none !important;
@@ -541,62 +551,54 @@ with st.sidebar:
             padding: 0 !important;
             margin: 0 !important;
         }
-        /* Animasi halus saat panel submenu dibuka. */
-        @keyframes submenuEnter {
-            from { opacity: 0; transform: translateY(-7px); }
-            to   { opacity: 1; transform: translateY(0); }
+        section[data-testid="stSidebar"] .st-key-nav-expander-data [data-testid="stExpander"] details,
+        section[data-testid="stSidebar"] .st-key-nav-expander-network [data-testid="stExpander"] details {
+            border: 0 !important;
         }
+        /* Panel submenu dibuat sederhana: satu garis hierarki, tanpa kotak bertumpuk. */
         section[data-testid="stSidebar"] .st-key-nav-sub-data,
         section[data-testid="stSidebar"] .st-key-nav-sub-network {
-            animation: submenuEnter .24s ease-out both;
-            transform-origin: top center;
             background: #f8fafc;
-            border: 1px solid #e2e8f0;
-            border-radius: 10px;
-            margin: 4px 0 10px 13px;
-            padding: 6px 7px 6px 10px;
-            border-left: 3px solid #cbd5e1;
+            border: 0;
+            border-left: 2px solid #dbe5f2;
+            border-radius: 0 8px 8px 0;
+            margin: 1px 0 9px 16px;
+            padding: 4px 5px 4px 9px;
         }
         section[data-testid="stSidebar"] .st-key-nav-sub-data [data-testid="stVerticalBlock"],
         section[data-testid="stSidebar"] .st-key-nav-sub-network [data-testid="stVerticalBlock"] {
-            gap: 4px !important;
+            gap: 2px !important;
         }
         section[data-testid="stSidebar"] .st-key-nav-sub-data .stButton > button,
         section[data-testid="stSidebar"] .st-key-nav-sub-network .stButton > button {
-            min-height: 37px !important;
+            min-height: 35px !important;
             width: 100% !important;
-            justify-content: flex-start !important;
-            text-align: left !important;
-            padding: 6px 10px !important;
-            border: 1px solid #e2e8f0 !important;
-            border-radius: 7px !important;
-            background: #ffffff !important;
-            color: #475569 !important;
-            font-size: 12.5px !important;
-            font-weight: 550 !important;
-            box-shadow: 0 1px 2px rgba(15,23,42,.025) !important;
-            transition: all .15s ease;
-        }
-        section[data-testid="stSidebar"] .st-key-nav-sub-data .stButton > button:hover,
-        section[data-testid="stSidebar"] .st-key-nav-sub-network .stButton > button:hover {
-            background: #eff6ff !important;
-            border-color: #bfdbfe !important;
-            color: #1d4ed8 !important;
-        }
-        section[data-testid="stSidebar"] .st-key-nav-sub-data .stButton > button[kind="primary"],
-        section[data-testid="stSidebar"] .st-key-nav-sub-network .stButton > button[kind="primary"] {
-            background: #1d4ed8 !important;
-            border-color: #1d4ed8 !important;
-            color: #ffffff !important;
-            font-weight: 700 !important;
-            box-shadow: 0 2px 5px rgba(29,78,216,.17) !important;
-        }
-        section[data-testid="stSidebar"] .st-key-nav-sub-data .stButton > button,
-        section[data-testid="stSidebar"] .st-key-nav-sub-network .stButton > button {
             display: flex !important;
             align-items: center !important;
             justify-content: flex-start !important;
             text-align: left !important;
+            padding: 6px 9px !important;
+            border: 0 !important;
+            border-radius: 6px !important;
+            background: transparent !important;
+            color: #526176 !important;
+            font-size: 12.5px !important;
+            font-weight: 500 !important;
+            box-shadow: none !important;
+            transition: background .14s ease, color .14s ease;
+        }
+        section[data-testid="stSidebar"] .st-key-nav-sub-data .stButton > button:hover,
+        section[data-testid="stSidebar"] .st-key-nav-sub-network .stButton > button:hover {
+            background: #edf3ff !important;
+            color: #1d4ed8 !important;
+        }
+        /* Halaman aktif ditandai lembut, bukan blok biru pekat. */
+        section[data-testid="stSidebar"] .st-key-nav-sub-data .stButton > button[kind="primary"],
+        section[data-testid="stSidebar"] .st-key-nav-sub-network .stButton > button[kind="primary"] {
+            background: #e8f0ff !important;
+            color: #1d4ed8 !important;
+            font-weight: 700 !important;
+            box-shadow: inset 2px 0 0 #1d4ed8 !important;
         }
         section[data-testid="stSidebar"] .st-key-nav-sub-data .stButton > button > div,
         section[data-testid="stSidebar"] .st-key-nav-sub-network .stButton > button > div,
