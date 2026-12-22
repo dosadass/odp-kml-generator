@@ -536,6 +536,35 @@ st.markdown(
     .metric-card h1 { font-size: 34px; font-weight: 700; margin: 4px 0 0; color: var(--primary); }
     .metric-card p { margin: 0; color: var(--muted); font-size: 13px; }
 
+        /* HASIL KONVERSI - CENTER ALIGN */
+    .metric-card {
+        text-align: center !important;
+    }
+    
+    [data-testid="stAlert"] {
+        text-align: center !important;
+    }
+    
+    [data-testid="stCaptionContainer"] {
+        text-align: center !important;
+    }
+    
+    .section-card--compact {
+        text-align: center !important;
+    }
+    
+    .section-card--compact h4 {
+        text-align: center !important;
+    }
+    
+    .stDownloadButton > button {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        text-align: center;
+        width: 100%;
+    }
+
     h2, h3 { color: var(--ink); letter-spacing: -.2px; }
     [data-testid="stCaptionContainer"] { color: var(--muted); }
     [data-testid="stFileUploader"] section {
@@ -1067,7 +1096,6 @@ st.markdown(
     '<div class="dm-topbar-brand">'
     + DM_BRAND_MARK.strip()
     + '<div class="brand-copy">'
-      '<div class="brand-kicker">NETWORK OPERATIONS</div>'
       '<div class="brand-name">DISTRICT <span>MANAGEMENT</span></div>'
       '</div></div>'
     + '<div class="dm-topbar-context" role="group" aria-label="Halaman aktif">'
@@ -1963,7 +1991,7 @@ if halaman == "Migrasi ONU":
             )
 
         search_clicked = st.button(
-            "🔎 Migrasi ONU",
+            "Cari",
             type="primary",
             use_container_width=True,
             key="run_migration_search",
@@ -2077,7 +2105,7 @@ elif halaman == "Data Migrasi Onu":
                     placeholder="Masukkan password admin",
                 )
                 login_submitted = st.form_submit_button(
-                    "🔐 Masuk / Verifikasi Password",
+                    "Verifikasi",
                     type="primary",
                     use_container_width=True,
                 )
@@ -2247,14 +2275,14 @@ elif halaman == "Filter Data ODP & Customer":
         st.info("Unggah Master ODP dan Master CST untuk melanjutkan proses.")
 
     if st.button(
-        "🔎 Proses Penyaringan Data ODP dan CST",
+        "Filter",
         type="primary",
         use_container_width=True,
         disabled=(not both_files_ready or not odp_reference_text.strip()),
         key="run_filter_odp_cst",
     ):
         try:
-            with st.spinner("Membaca data sumber dan mencocokkan ODP Referensi..."):
+            with st.spinner("Membaca data sumber dan menyesuaikan ODP Referensi..."):
                 odp_master_df = read_excel_auto_header(master_odp_file)
                 cst_master_df = read_excel_auto_header(master_cst_file)
 
