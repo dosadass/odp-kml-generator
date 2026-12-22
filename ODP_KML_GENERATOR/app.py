@@ -455,12 +455,19 @@ def save_migration_data_to_github(file_bytes, token, repo, branch):
 if "halaman_navigasi" not in st.session_state:
     st.session_state["halaman_navigasi"] = "Search Migrasi ONU"
 
+halaman_network = [
+    "Filter Data ODP & Customer",
+    "Konversi Data ODP",
+    "Konversi Data Customer",
+    "Generator Jalur Customer–ODP",
+]
+
 with st.sidebar:
     st.markdown(
         """
         <div style="padding:10px 8px 18px;">
-            <div style="font-size:20px;font-weight:800;color:#14213d;letter-spacing:-.4px;">
-                📍 DISTRICT MANAGEMENT
+            <div style="font-size:18px;font-weight:750;color:#14213d;letter-spacing:-.3px;">
+                DISTRICT MANAGEMENT
             </div>
             <div style="font-size:12px;color:#64748b;margin-top:5px;">
                 Network &amp; Data Management Tools
@@ -469,38 +476,56 @@ with st.sidebar:
         """,
         unsafe_allow_html=True,
     )
+    st.markdown(
+        """
+        <style>
+        section[data-testid="stSidebar"] .stButton > button {
+            text-align: left !important;
+            justify-content: flex-start !important;
+            padding-left: 12px !important;
+            border-radius: 8px !important;
+            min-height: 39px !important;
+            font-weight: 500 !important;
+        }
+        section[data-testid="stSidebar"] [data-testid="stExpander"] {
+            border: 0 !important;
+            background: transparent !important;
+        }
+        section[data-testid="stSidebar"] [data-testid="stExpander"] summary {
+            padding: 9px 10px !important;
+            font-weight: 650 !important;
+            color: #172033 !important;
+        }
+        </style>
+        """,
+        unsafe_allow_html=True,
+    )
     st.markdown("<div style='height:1px;background:#e2e8f0;margin:0 0 14px;'></div>", unsafe_allow_html=True)
     st.caption("MENU UTAMA")
 
     halaman_sekarang = st.session_state["halaman_navigasi"]
-    with st.expander("🔎  Data Searching", expanded=halaman_sekarang in ["Search Migrasi ONU", "Kelola Data Migrasi ONU"]):
-        if st.button("⌕  Search Migrasi ONU", key="nav_search_migrasi", use_container_width=True,
-                     type="primary" if halaman_sekarang == "Search Migrasi ONU" else "secondary"):
-            st.session_state["halaman_navigasi"] = "Search Migrasi ONU"
-            st.rerun()
-        if st.button("▤  Kelola Data Migrasi ONU", key="nav_kelola_migrasi", use_container_width=True,
-                     type="primary" if halaman_sekarang == "Kelola Data Migrasi ONU" else "secondary"):
-            st.session_state["halaman_navigasi"] = "Kelola Data Migrasi ONU"
-            st.rerun()
+    with st.expander("Data Searching", expanded=halaman_sekarang in ["Search Migrasi ONU", "Kelola Data Migrasi ONU"]):
+        for label, nama_halaman, key in [
+            ("Search Migrasi ONU", "Search Migrasi ONU", "nav_search_migrasi"),
+            ("Kelola Data Migrasi ONU", "Kelola Data Migrasi ONU", "nav_kelola_migrasi"),
+        ]:
+            marker = "●" if halaman_sekarang == nama_halaman else "○"
+            if st.button(f"{marker}  {label}", key=key, use_container_width=True,
+                         type="primary" if halaman_sekarang == nama_halaman else "secondary"):
+                st.session_state["halaman_navigasi"] = nama_halaman
+                st.rerun()
 
-    halaman_network = [
-        "Filter Data ODP & Customer",
-        "Konversi Data ODP",
-        "Konversi Data Customer",
-        "Generator Jalur Customer–ODP",
-    ]
-    with st.expander("🌐  Network Management", expanded=halaman_sekarang in halaman_network):
+    with st.expander("Network Management", expanded=halaman_sekarang in halaman_network):
         for index, nama_halaman in enumerate(halaman_network):
-            if st.button(
-                nama_halaman,
-                key=f"nav_network_{index}",
-                use_container_width=True,
-                type="primary" if halaman_sekarang == nama_halaman else "secondary",
-            ):
+            marker = "●" if halaman_sekarang == nama_halaman else "○"
+            if st.button(f"{marker}  {nama_halaman}", key=f"nav_network_{index}",
+                         use_container_width=True,
+                         type="primary" if halaman_sekarang == nama_halaman else "secondary"):
                 st.session_state["halaman_navigasi"] = nama_halaman
                 st.rerun()
 
     st.markdown("<div style='height:1px;background:#e2e8f0;margin:14px 0 8px;'></div>", unsafe_allow_html=True)
+
 
 halaman = st.session_state["halaman_navigasi"]
 
@@ -1306,28 +1331,20 @@ elif halaman == "Generator Jalur Customer–ODP":
     if cst_file is None or odp_file is None:
         st.info("Unggah kedua file Excel untuk memulai proses pembuatan jalur.")
 
-        # Tampilkan pengaturan dan pratinjau folder sejak awal,
-        # meskipun file Excel belum diunggah.
-        with st.sidebar:
-            st.caption("PENGATURAN STRUKTUR FOLDER")
-            for level in range(1, 4):
-                st.selectbox(
-                    f"Folder Level {level}",
-                    ["Unggah Data Excel terlebih dahulu"],
-                    disabled=True,
-                    key=f"path_disabled_folder_{level}",
-                )
-
-            # Garis pemisah sebelum Pratinjau Struktur Folder
-            st.markdown("---")
-            st.markdown("### 👁 Pratinjau Struktur Folder")
-            st.code(
-                "ODP Code\n└── District Name\n    └── Kelurahan\n        └── Account No (garis CST → ODP)",
-                language=None,
+        st.markdown("### Pengaturan Struktur Folder")
+        st.caption("Pengaturan akan aktif setelah kedua file Excel diunggah.")
+        for level in range(1, 4):
+            st.selectbox(
+                f"Folder Level {level}",
+                ["Unggah Data Excel terlebih dahulu"],
+                disabled=True,
+                key=f"path_disabled_folder_{level}",
             )
-
-            # Garis penutup setelah Pratinjau Struktur Folder
-            st.markdown("---")
+        st.markdown("#### Pratinjau Struktur Folder")
+        st.code(
+            "ODP Code\n└── District Name\n    └── Kelurahan\n        └── Account No (garis CST → ODP)",
+            language=None,
+        )
     else:
         try:
             cst_df = read_excel_auto_header(cst_file)
@@ -1393,7 +1410,7 @@ elif halaman == "Generator Jalur Customer–ODP":
             else:
                 odp_lookup[code] = coords
 
-        # Folder Path ditampilkan di sidebar agar konsisten dengan Konversi Data ODP/CST.
+        # Pengaturan struktur folder ditampilkan pada halaman utama.
         folder_columns = [c for c in cst_df.columns if c != "Coordinate"]
         if not folder_columns:
             st.error("Tidak terdapat kolom CST yang dapat digunakan sebagai folder.")
@@ -1407,36 +1424,31 @@ elif halaman == "Generator Jalur Customer–ODP":
         if default3 in [default1, default2]:
             default3 = "Tanpa subfolder"
 
-        with st.sidebar:
-            st.caption("PENGATURAN STRUKTUR FOLDER")
-            folder1 = st.selectbox(
-                "Level Folder 1", folder_columns,
-                index=folder_columns.index(default1), key="path_folder1"
-            )
-            folder2_options = ["Tanpa subfolder"] + folder_columns
-            folder2 = st.selectbox(
-                "Level Folder 2", folder2_options,
-                index=folder2_options.index(default2), key="path_folder2"
-            )
-            folder3_options = ["Tanpa subfolder"] + folder_columns
-            folder3 = st.selectbox(
-                "Level Folder 3", folder3_options,
-                index=folder3_options.index(default3), key="path_folder3"
-            )
+        st.markdown("### Pengaturan Struktur Folder")
+        folder1 = st.selectbox(
+            "Level Folder 1", folder_columns,
+            index=folder_columns.index(default1), key="path_folder1"
+        )
+        folder2_options = ["Tanpa subfolder"] + folder_columns
+        folder2 = st.selectbox(
+            "Level Folder 2", folder2_options,
+            index=folder2_options.index(default2), key="path_folder2"
+        )
+        folder3_options = ["Tanpa subfolder"] + folder_columns
+        folder3 = st.selectbox(
+            "Level Folder 3", folder3_options,
+            index=folder3_options.index(default3), key="path_folder3"
+        )
 
-            # Garis pemisah sebelum Pratinjau Struktur Folder
-            st.markdown("---")
-            st.markdown("### Pratinjau Struktur Folder")
-            preview = [str(folder1)]
-            if folder2 != "Tanpa subfolder":
-                preview.append(f"└── {folder2}")
-            if folder3 != "Tanpa subfolder":
-                preview.append(f"    └── {folder3}")
-            preview.append("        └── Account No (garis CST → ODP)")
-            st.code("\n".join(preview), language=None)
 
-            # Garis penutup setelah Pratinjau Struktur Folder
-            st.markdown("---")
+        st.markdown("#### Pratinjau Struktur Folder")
+        preview = [str(folder1)]
+        if folder2 != "Tanpa subfolder":
+            preview.append(f"└── {folder2}")
+        if folder3 != "Tanpa subfolder":
+            preview.append(f"    └── {folder3}")
+        preview.append("        └── Account No (garis CST → ODP)")
+        st.code("\n".join(preview), language=None)
 
         duplicate_folders = [folder1]
         if folder2 != "Tanpa subfolder":
@@ -1689,33 +1701,21 @@ else:
     if uploaded_file is None:
         st.info(f"Silakan Unggah Data Excel untuk menampilkan pengaturan {point_type_label}.")
 
-        with st.sidebar:
-            st.caption("PENGATURAN STRUKTUR FOLDER")
-            for level in range(1, 4):
-                st.selectbox(
-                    f"Folder Level {level}",
-                    ["Unggah Data Excel terlebih dahulu"],
-                    disabled=True,
-                    key=f"disabled_folder_{level}",
-                )
-
-            # Garis pemisah dan pratinjau awal sebelum file diunggah
-            st.markdown("---")
-            st.markdown("### 👁 Pratinjau Struktur Folder")
-            if halaman == "Konversi Data ODP":
-                initial_preview = (
-                    "Region\n└── District Name\n    └── Nama ODP"
-                )
-            else:
-                initial_preview = (
-                    "ODP Code\n└── District Name\n    └── Kelurahan\n"
-                    "        └── Account No (titik CST)"
-                )
-            st.code(initial_preview, language=None)
-
-            # Garis penutup Pratinjau Struktur Folder
-            st.markdown("---")
-
+        st.markdown("### Pengaturan Struktur Folder")
+        st.caption("Pengaturan akan aktif setelah file Excel diunggah.")
+        for level in range(1, 4):
+            st.selectbox(
+                f"Folder Level {level}",
+                ["Unggah Data Excel terlebih dahulu"],
+                disabled=True,
+                key=f"disabled_folder_{level}",
+            )
+        st.markdown("#### Pratinjau Struktur Folder")
+        if halaman == "Konversi Data ODP":
+            initial_preview = "Region\n└── District Name\n    └── Nama ODP"
+        else:
+            initial_preview = "ODP Code\n└── District Name\n    └── Kelurahan\n        └── Account No (titik CST)"
+        st.code(initial_preview, language=None)
     else:
         try:
             df = read_excel_auto_header(uploaded_file)
@@ -1770,82 +1770,75 @@ else:
                     pilih_icon_cst()
 
         # =====================================================
-        # PENGATURAN STRUKTUR FOLDER DI SIDEBAR
+        # PENGATURAN STRUKTUR FOLDER DI HALAMAN UTAMA
         # =====================================================
 
-        with st.sidebar:
-            st.caption("PENGATURAN STRUKTUR FOLDER")
+        st.markdown("### Pengaturan Struktur Folder")
 
-            if halaman == "Konversi Data ODP":
-                default_folder_1 = (
-                    "Region" if "Region" in folder_columns else folder_columns[0]
-                )
-                default_folder_2 = (
-                    "District Name" if "District Name" in folder_columns
-                    else "Tanpa subfolder"
-                )
-                default_folder_3 = "Tanpa subfolder"
-            else:
-                # Default CST: kelompokkan berdasarkan ODP, lalu district,
-                # kemudian kelurahan. Semua pilihan tetap bisa diubah user.
-                default_folder_1 = next(
-                    (
-                        col for col in ["ODP Code", "District Name", "Kecamatan"]
-                        if col in folder_columns
-                    ),
-                    folder_columns[0],
-                )
-                default_folder_2 = (
-                    "District Name"
-                    if "District Name" in folder_columns
-                    and default_folder_1 != "District Name"
-                    else "Tanpa subfolder"
-                )
-                default_folder_3 = (
-                    "Kelurahan"
-                    if "Kelurahan" in folder_columns
-                    and "Kelurahan" not in [default_folder_1, default_folder_2]
-                    else "Tanpa subfolder"
-                )
-
-            folder1 = st.selectbox(
-                "Level Folder 1",
-                folder_columns,
-                index=folder_columns.index(default_folder_1),
-                key=f"{halaman}_folder1",
+        if halaman == "Konversi Data ODP":
+            default_folder_1 = (
+                "Region" if "Region" in folder_columns else folder_columns[0]
+            )
+            default_folder_2 = (
+                "District Name" if "District Name" in folder_columns
+                else "Tanpa subfolder"
+            )
+            default_folder_3 = "Tanpa subfolder"
+        else:
+            # Default CST: kelompokkan berdasarkan ODP, lalu district,
+            # kemudian kelurahan. Semua pilihan tetap bisa diubah user.
+            default_folder_1 = next(
+                (
+                    col for col in ["ODP Code", "District Name", "Kecamatan"]
+                    if col in folder_columns
+                ),
+                folder_columns[0],
+            )
+            default_folder_2 = (
+                "District Name"
+                if "District Name" in folder_columns
+                and default_folder_1 != "District Name"
+                else "Tanpa subfolder"
+            )
+            default_folder_3 = (
+                "Kelurahan"
+                if "Kelurahan" in folder_columns
+                and "Kelurahan" not in [default_folder_1, default_folder_2]
+                else "Tanpa subfolder"
             )
 
-            folder2_options = ["Tanpa subfolder"] + folder_columns
-            folder2 = st.selectbox(
-                "Level Folder 2",
-                folder2_options,
-                index=folder2_options.index(default_folder_2),
-                key=f"{halaman}_folder2",
-            )
+        folder1 = st.selectbox(
+            "Level Folder 1",
+            folder_columns,
+            index=folder_columns.index(default_folder_1),
+            key=f"{halaman}_folder1",
+        )
 
-            folder3_options = ["Tanpa subfolder"] + folder_columns
-            folder3 = st.selectbox(
-                "Level Folder 3",
-                folder3_options,
-                index=folder3_options.index(default_folder_3),
-                key=f"{halaman}_folder3",
-            )
+        folder2_options = ["Tanpa subfolder"] + folder_columns
+        folder2 = st.selectbox(
+            "Level Folder 2",
+            folder2_options,
+            index=folder2_options.index(default_folder_2),
+            key=f"{halaman}_folder2",
+        )
 
-            # Garis pemisah antara Pengaturan Folder dan Pratinjau
-            st.markdown("---")
-            st.markdown("### 👁 Pratinjau Struktur Folder")
+        folder3_options = ["Tanpa subfolder"] + folder_columns
+        folder3 = st.selectbox(
+            "Level Folder 3",
+            folder3_options,
+            index=folder3_options.index(default_folder_3),
+            key=f"{halaman}_folder3",
+        )
 
-            preview_lines = [str(folder1)]
-            if folder2 != "Tanpa subfolder":
-                preview_lines.append(f"└── {folder2}")
-            if folder3 != "Tanpa subfolder":
-                preview_lines.append(f"    └── {folder3}")
-            preview_lines.append(f"        └── {point_type_label}")
 
-            st.code("\n".join(preview_lines), language=None)
-
-            # Garis penutup setelah Pratinjau Struktur Folder
-            st.markdown("---")
+        st.markdown("#### Pratinjau Struktur Folder")
+        preview_lines = [str(folder1)]
+        if folder2 != "Tanpa subfolder":
+            preview_lines.append(f"└── {folder2}")
+        if folder3 != "Tanpa subfolder":
+            preview_lines.append(f"    └── {folder3}")
+        preview_lines.append(f"        └── {point_type_label}")
+        st.code("\n".join(preview_lines), language=None)
 
         # Peringatan jika pengguna memilih kolom folder yang sama berulang.
         selected_folder_columns = [folder1]
