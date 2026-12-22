@@ -87,6 +87,51 @@ st.markdown(
         background: #ffffff !important;
     }
     section[data-testid="stSidebar"] > div { padding-top: 1.2rem; }
+    .brand-panel {
+        display: flex;
+        align-items: center;
+        gap: 11px;
+        padding: 12px 9px 20px;
+        margin: 0 0 10px;
+        border-bottom: 1px solid #e8edf5;
+    }
+    .brand-mark {
+        width: 48px;
+        height: 48px;
+        min-width: 48px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 14px;
+        background: linear-gradient(145deg, #14213d 0%, #1d4ed8 100%);
+        box-shadow: 0 5px 13px rgba(29,78,216,.22), inset 0 1px 0 rgba(255,255,255,.2);
+    }
+    .brand-mark svg { width: 38px; height: 38px; }
+    .brand-copy { min-width: 0; }
+    .brand-kicker {
+        color: #64748b;
+        font-size: 8px;
+        line-height: 1.3;
+        font-weight: 750;
+        letter-spacing: 1.35px;
+        margin-bottom: 3px;
+    }
+    .brand-name {
+        color: #14213d;
+        font-size: 14px;
+        line-height: 1.2;
+        font-weight: 850;
+        letter-spacing: -.35px;
+        white-space: nowrap;
+    }
+    .brand-name span { color: #1d4ed8; }
+    .brand-subtitle {
+        color: #64748b;
+        font-size: 10px;
+        line-height: 1.4;
+        margin-top: 4px;
+        white-space: nowrap;
+    }
     div[data-testid="stVerticalBlock"] > div { gap: .85rem; }
 
     .hero {
@@ -481,12 +526,21 @@ if "menu_terbuka" not in st.session_state:
 with st.sidebar:
     st.markdown(
         """
-        <div style="padding:10px 8px 18px;">
-            <div style="font-size:18px;font-weight:750;color:#14213d;letter-spacing:-.3px;">
-                DISTRICT MANAGEMENT
+        <div class="brand-panel">
+            <div class="brand-mark">
+                <svg viewBox="0 0 48 48" role="img" aria-label="District network logo">
+                    <path d="M24 7.5 39 16v16L24 40.5 9 32V16L24 7.5Z" fill="none" stroke="white" stroke-width="2.2" stroke-linejoin="round"/>
+                    <path d="M16 24h16M24 16v16M16 24l8-8 8 8-8 8-8-8Z" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                    <circle cx="16" cy="24" r="3" fill="#bfdbfe" stroke="white" stroke-width="1.3"/>
+                    <circle cx="24" cy="16" r="3" fill="#bfdbfe" stroke="white" stroke-width="1.3"/>
+                    <circle cx="32" cy="24" r="3" fill="#bfdbfe" stroke="white" stroke-width="1.3"/>
+                    <circle cx="24" cy="32" r="3" fill="#bfdbfe" stroke="white" stroke-width="1.3"/>
+                </svg>
             </div>
-            <div style="font-size:12px;color:#64748b;margin-top:5px;">
-                Network &amp; Data Management Tools
+            <div class="brand-copy">
+                <div class="brand-kicker">NETWORK OPERATIONS</div>
+                <div class="brand-name">DISTRICT <span>MANAGEMENT</span></div>
+                <div class="brand-subtitle">Network &amp; Data Management Tools</div>
             </div>
         </div>
         """,
