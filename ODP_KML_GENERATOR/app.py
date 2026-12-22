@@ -75,8 +75,16 @@ st.markdown(
     section[data-testid="stSidebar"] {
         background: #ffffff;
         border-right: 1px solid var(--line);
-        min-width: 325px;
-        max-width: 325px;
+    }
+    /* Header putih selalu membentang penuh, termasuk saat sidebar ditutup. */
+    header[data-testid="stHeader"] {
+        background: #ffffff !important;
+        width: 100% !important;
+        left: 0 !important;
+        right: 0 !important;
+    }
+    header[data-testid="stHeader"] > div {
+        background: #ffffff !important;
     }
     section[data-testid="stSidebar"] > div { padding-top: 1.2rem; }
     div[data-testid="stVerticalBlock"] > div { gap: .85rem; }
@@ -521,6 +529,18 @@ with st.sidebar:
             background: #eaf1ff !important;
             color: #1d4ed8 !important;
         }
+        /* Header expander disembunyikan; tombol menu utama tetap menjadi pemicu. */
+        section[data-testid="stSidebar"] .st-key-nav-expander-data [data-testid="stExpander"] > details > summary,
+        section[data-testid="stSidebar"] .st-key-nav-expander-network [data-testid="stExpander"] > details > summary {
+            display: none !important;
+        }
+        section[data-testid="stSidebar"] .st-key-nav-expander-data [data-testid="stExpander"],
+        section[data-testid="stSidebar"] .st-key-nav-expander-network [data-testid="stExpander"] {
+            border: 0 !important;
+            background: transparent !important;
+            padding: 0 !important;
+            margin: 0 !important;
+        }
         /* Animasi halus saat panel submenu dibuka. */
         @keyframes submenuEnter {
             from { opacity: 0; transform: translateY(-7px); }
@@ -597,7 +617,8 @@ with st.sidebar:
     )
     st.caption("MENU UTAMA")
 
-    # Menu utama tampil sebagai kartu; hanya satu kelompok submenu yang terbuka.
+    # Tombol menu utama mengatur kelompok aktif. Isi submenu memakai expander
+    # native yang memiliki transisi buka/tutup bawaan Streamlit.
     with st.container(key="nav-main-data"):
         if st.button("📂  Data Searching", key="toggle_data_searching", use_container_width=True):
             st.session_state["menu_terbuka"] = (
@@ -605,22 +626,26 @@ with st.sidebar:
             )
             st.rerun()
 
-    if st.session_state["menu_terbuka"] == "Data Searching":
-        with st.container(key="nav-sub-data"):
-            for label, nama_halaman, key in [
-                ("Kelola Data Migrasi ONU", "Kelola Data Migrasi ONU", "nav_kelola_migrasi"),
-                ("Search Migrasi ONU", "Search Migrasi ONU", "nav_search_migrasi"),
-            ]:
-                marker = "●" if st.session_state["halaman_navigasi"] == nama_halaman else "○"
-                if st.button(
-                    f"{marker}  {label}",
-                    key=key,
-                    use_container_width=True,
-                    type="primary" if st.session_state["halaman_navigasi"] == nama_halaman else "secondary",
-                ):
-                    st.session_state["halaman_navigasi"] = nama_halaman
-                    st.session_state["menu_terbuka"] = "Data Searching"
-                    st.rerun()
+    with st.container(key="nav-expander-data"):
+        with st.expander(
+            "Submenu Data Searching",
+            expanded=st.session_state["menu_terbuka"] == "Data Searching",
+        ):
+            with st.container(key="nav-sub-data"):
+                for label, nama_halaman, key in [
+                    ("Kelola Data Migrasi ONU", "Kelola Data Migrasi ONU", "nav_kelola_migrasi"),
+                    ("Search Migrasi ONU", "Search Migrasi ONU", "nav_search_migrasi"),
+                ]:
+                    marker = "●" if st.session_state["halaman_navigasi"] == nama_halaman else "○"
+                    if st.button(
+                        f"{marker}  {label}",
+                        key=key,
+                        use_container_width=True,
+                        type="primary" if st.session_state["halaman_navigasi"] == nama_halaman else "secondary",
+                    ):
+                        st.session_state["halaman_navigasi"] = nama_halaman
+                        st.session_state["menu_terbuka"] = "Data Searching"
+                        st.rerun()
 
     with st.container(key="nav-main-network"):
         if st.button("🌐  Network Management", key="toggle_network_management", use_container_width=True):
@@ -629,19 +654,23 @@ with st.sidebar:
             )
             st.rerun()
 
-    if st.session_state["menu_terbuka"] == "Network Management":
-        with st.container(key="nav-sub-network"):
-            for index, nama_halaman in enumerate(halaman_network):
-                marker = "●" if st.session_state["halaman_navigasi"] == nama_halaman else "○"
-                if st.button(
-                    f"{marker}  {nama_halaman}",
-                    key=f"nav_network_{index}",
-                    use_container_width=True,
-                    type="primary" if st.session_state["halaman_navigasi"] == nama_halaman else "secondary",
-                ):
-                    st.session_state["halaman_navigasi"] = nama_halaman
-                    st.session_state["menu_terbuka"] = "Network Management"
-                    st.rerun()
+    with st.container(key="nav-expander-network"):
+        with st.expander(
+            "Submenu Network Management",
+            expanded=st.session_state["menu_terbuka"] == "Network Management",
+        ):
+            with st.container(key="nav-sub-network"):
+                for index, nama_halaman in enumerate(halaman_network):
+                    marker = "●" if st.session_state["halaman_navigasi"] == nama_halaman else "○"
+                    if st.button(
+                        f"{marker}  {nama_halaman}",
+                        key=f"nav_network_{index}",
+                        use_container_width=True,
+                        type="primary" if st.session_state["halaman_navigasi"] == nama_halaman else "secondary",
+                    ):
+                        st.session_state["halaman_navigasi"] = nama_halaman
+                        st.session_state["menu_terbuka"] = "Network Management"
+                        st.rerun()
 
     st.markdown(
         "<div style='height:1px;background:#e2e8f0;margin:13px 0 8px;'></div>",
