@@ -227,7 +227,7 @@ st.markdown(
         position: relative !important;
         top: 0 !important;
         left: 0 !important;
-        min-width: 220px !important;
+        min-width: 280px !important;
         max-width: min(520px, 48vw) !important;
         flex: 0 0 auto !important;
         margin-left: 0 !important;
@@ -236,19 +236,22 @@ st.markdown(
         height: 100dvh !important;
         transform: none !important;
         visibility: visible !important;
-        /* Hanya animasikan lebar panel. Animasi min/max/flex-basis serentak
-           memicu layout berulang dan membuat isi sidebar tampak naik-turun. */
-        transition: width 420ms cubic-bezier(.20,.80,.20,1) !important;
+        /* Animasi hanya pada panel luar. Isi sidebar dipertahankan pada lebar
+           layout tetap agar tombol tidak wrap/reflow dan tampak naik-turun. */
+        transition: width 460ms cubic-bezier(.22,.78,.18,1) !important;
         will-change: width;
-        overflow: hidden;
+        overflow: hidden !important;
+        contain: layout paint;
     }
     section[data-testid="stSidebar"] > div {
         padding-top: 0 !important;
-        width: 100% !important;
+        width: max(280px, 100%) !important;
+        min-width: 280px !important;
         height: 100% !important;
     }
     section[data-testid="stSidebar"] [data-testid="stSidebarContent"] {
-        width: 100% !important;
+        width: max(280px, 100%) !important;
+        min-width: 280px !important;
         height: 100% !important;
         padding: 0 !important;
         overflow-x: hidden !important;
@@ -256,7 +259,8 @@ st.markdown(
     }
     section[data-testid="stSidebar"] [data-testid="stSidebarUserContent"] {
         box-sizing: border-box !important;
-        width: 100% !important;
+        width: max(280px, 100%) !important;
+        min-width: 280px !important;
         padding: 14px 12px !important;
         visibility: visible !important;
     }
@@ -843,6 +847,7 @@ st.markdown(
         min-width: var(--dm-rail-width) !important;
         max-width: var(--dm-rail-width) !important;
         flex: 0 0 var(--dm-rail-width) !important;
+        overflow: hidden !important;
     }
     section[data-testid="stSidebar"]:has(.dm-sidebar-compact) [data-testid="stSidebarResizer"],
     section[data-testid="stSidebar"]:has(.dm-sidebar-compact) [data-testid="stSidebarResizeHandle"] {
@@ -850,14 +855,27 @@ st.markdown(
     }
     section[data-testid="stSidebar"]:has(.dm-sidebar-compact) [data-testid="stSidebarUserContent"] {
         padding: 14px 8px !important;
+        width: 280px !important;
+        min-width: 280px !important;
+    }
+    section[data-testid="stSidebar"]:has(.dm-sidebar-compact) .st-key-dm-sidebar-toggle,
+    section[data-testid="stSidebar"]:has(.dm-sidebar-compact) .st-key-nav-main-data,
+    section[data-testid="stSidebar"]:has(.dm-sidebar-compact) .st-key-nav-main-network {
+        width: 46px !important;
+        min-width: 46px !important;
+        max-width: 46px !important;
+        margin-left: auto !important;
+        margin-right: auto !important;
     }
     section[data-testid="stSidebar"]:has(.dm-sidebar-compact) .st-key-dm-sidebar-toggle .stButton {
+        width: 46px !important;
+        max-width: 46px !important;
         margin: 0 auto !important;
     }
     section[data-testid="stSidebar"]:has(.dm-sidebar-compact) .st-key-nav-main-data,
     section[data-testid="stSidebar"]:has(.dm-sidebar-compact) .st-key-nav-main-network {
-        width: 100% !important;
-        max-width: 100% !important;
+        width: 46px !important;
+        max-width: 46px !important;
         margin: 0 auto !important;
         border: 0 !important;
         background: transparent !important;
