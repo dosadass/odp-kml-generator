@@ -236,19 +236,25 @@ st.markdown(
         height: 100dvh !important;
         transform: none !important;
         visibility: visible !important;
-        transition: width 380ms cubic-bezier(.22,.75,.25,1),
-                    min-width 380ms cubic-bezier(.22,.75,.25,1),
-                    max-width 380ms cubic-bezier(.22,.75,.25,1),
-                    flex-basis 380ms cubic-bezier(.22,.75,.25,1) !important;
+        /* Hanya animasikan lebar panel. Animasi min/max/flex-basis serentak
+           memicu layout berulang dan membuat isi sidebar tampak naik-turun. */
+        transition: width 420ms cubic-bezier(.20,.80,.20,1) !important;
+        will-change: width;
         overflow: hidden;
     }
+    /* Kunci lebar area isi saat panel bergerak. Jika isi ikut mengikuti lebar
+       panel setiap frame, teks membungkus ulang dan menu tampak naik-turun.
+       Pada mode ringkas area isi kembali selebar rail agar ikon tetap center. */
     section[data-testid="stSidebar"] > div {
         padding-top: 0 !important;
-        width: 100% !important;
+        width: min(520px, 48vw) !important;
+        min-width: min(520px, 48vw) !important;
+        max-width: none !important;
         height: 100% !important;
     }
     section[data-testid="stSidebar"] [data-testid="stSidebarContent"] {
-        width: 100% !important;
+        width: min(520px, 48vw) !important;
+        min-width: min(520px, 48vw) !important;
         height: 100% !important;
         padding: 0 !important;
         overflow-x: hidden !important;
@@ -256,7 +262,8 @@ st.markdown(
     }
     section[data-testid="stSidebar"] [data-testid="stSidebarUserContent"] {
         box-sizing: border-box !important;
-        width: 100% !important;
+        width: min(520px, 48vw) !important;
+        min-width: min(520px, 48vw) !important;
         padding: 14px 12px !important;
         visibility: visible !important;
     }
@@ -288,12 +295,23 @@ st.markdown(
         background: rgba(37,99,235,.14) !important;
     }
 
-    /* Biarkan lebar sidebar dan area konten bergerak dengan easing halus.
-       Animasi panel submenu tetap diatur terpisah di bawah. */
+    /* Area utama mengikuti perubahan lebar sidebar secara native.
+       Jangan animasikan margin/width konten utama: itu menyebabkan reflow
+       berulang dan efek visual seperti lag saat panel bergerak. */
     [data-testid="stMain"] {
         min-width: 0;
-        transition: width 380ms cubic-bezier(.22,.75,.25,1),
-                    margin-left 380ms cubic-bezier(.22,.75,.25,1) !important;
+        transition: none !important;
+    }
+
+    /* Label tidak boleh membungkus ketika panel sedang melewati lebar kecil.
+       Ini mencegah tinggi tombol berubah-ubah selama transisi sidebar. */
+    section[data-testid="stSidebar"] .stButton button,
+    section[data-testid="stSidebar"] .stButton button p,
+    section[data-testid="stSidebar"] .stButton button [data-testid="stMarkdownContainer"],
+    section[data-testid="stSidebar"] [data-testid="stCaptionContainer"] {
+        white-space: nowrap !important;
+        overflow: hidden !important;
+        text-overflow: ellipsis !important;
     }
 
     /* Marker state tidak memakan ruang; sidebar tidak lagi memuat logo DM. */
@@ -717,6 +735,13 @@ st.markdown(
     section[data-testid="stSidebar"]:has(.dm-sidebar-compact) .st-key-dm-nav-menu-list {
         gap: 16px !important;
     }
+    section[data-testid="stSidebar"]:has(.dm-sidebar-compact) .st-key-nav-motion-data,
+    section[data-testid="stSidebar"]:has(.dm-sidebar-compact) .st-key-nav-motion-network,
+    section[data-testid="stSidebar"]:has(.dm-sidebar-expanded.dm-motion-none) .st-key-nav-motion-data,
+    section[data-testid="stSidebar"]:has(.dm-sidebar-expanded.dm-motion-none) .st-key-nav-motion-network {
+        transition: none !important;
+        animation: none !important;
+    }
     @media (prefers-reduced-motion: reduce) {
         section[data-testid="stSidebar"]:has(.dm-sidebar-expanded.dm-motion-submenu) .st-key-nav-motion-data,
         section[data-testid="stSidebar"]:has(.dm-sidebar-expanded.dm-motion-submenu) .st-key-nav-motion-network {
@@ -784,10 +809,11 @@ st.markdown(
     /* Tombol tutup di pojok kanan atas. Tetap ada hit area meski ikon transparan,
        jadi tidak memengaruhi posisi menu ketika kursor datang/pergi. */
     section[data-testid="stSidebar"] .st-key-dm-sidebar-toggle .stButton {
-        width: 44px !important;
-        max-width: 44px !important;
-        margin-left: auto !important;
-        margin-right: 0 !important;
+        width: 100% !important;
+        max-width: none !important;
+        display: flex !important;
+        justify-content: center !important;
+        margin: 0 auto !important;
     }
     section[data-testid="stSidebar"] .st-key-dm-sidebar-toggle .stButton button {
         width: 44px !important;
@@ -837,10 +863,19 @@ st.markdown(
     section[data-testid="stSidebar"]:has(.dm-sidebar-compact) [data-testid="stSidebarResizeHandle"] {
         display: none !important;
     }
+    section[data-testid="stSidebar"]:has(.dm-sidebar-compact) > div,
+    section[data-testid="stSidebar"]:has(.dm-sidebar-compact) [data-testid="stSidebarContent"],
+    section[data-testid="stSidebar"]:has(.dm-sidebar-compact) [data-testid="stSidebarUserContent"] {
+        width: var(--dm-rail-width) !important;
+        min-width: var(--dm-rail-width) !important;
+        max-width: var(--dm-rail-width) !important;
+    }
     section[data-testid="stSidebar"]:has(.dm-sidebar-compact) [data-testid="stSidebarUserContent"] {
         padding: 14px 8px !important;
     }
     section[data-testid="stSidebar"]:has(.dm-sidebar-compact) .st-key-dm-sidebar-toggle .stButton {
+        width: 100% !important;
+        max-width: 100% !important;
         margin: 0 auto !important;
     }
     section[data-testid="stSidebar"]:has(.dm-sidebar-compact) .st-key-nav-main-data,
@@ -853,8 +888,16 @@ st.markdown(
         box-shadow: none !important;
         padding: 0 !important;
     }
+    section[data-testid="stSidebar"]:has(.dm-sidebar-compact) .st-key-nav-main-data .stButton,
+    section[data-testid="stSidebar"]:has(.dm-sidebar-compact) .st-key-nav-main-network .stButton {
+        width: 46px !important;
+        max-width: 46px !important;
+        margin-left: auto !important;
+        margin-right: auto !important;
+    }
     section[data-testid="stSidebar"]:has(.dm-sidebar-compact) .st-key-nav-main-data .stButton button,
     section[data-testid="stSidebar"]:has(.dm-sidebar-compact) .st-key-nav-main-network .stButton button {
+        width: 46px !important;
         justify-content: center !important;
         align-items: center !important;
         text-align: center !important;
@@ -916,6 +959,12 @@ st.markdown(
             min-width: min(240px, 85vw) !important;
             max-width: 85vw !important;
             box-shadow: 6px 0 20px rgba(15,23,42,.12);
+        }
+        section[data-testid="stSidebar"]:not(:has(.dm-sidebar-compact)) > div,
+        section[data-testid="stSidebar"]:not(:has(.dm-sidebar-compact)) [data-testid="stSidebarContent"],
+        section[data-testid="stSidebar"]:not(:has(.dm-sidebar-compact)) [data-testid="stSidebarUserContent"] {
+            width: min(280px, 85vw) !important;
+            min-width: min(240px, 85vw) !important;
         }
         .stApp [data-testid="stMain"] {
             margin-left: var(--dm-rail-width) !important;
