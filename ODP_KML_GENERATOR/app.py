@@ -2629,12 +2629,12 @@ elif halaman == "Generator Jalur Customer–ODP":
         col_g, col_p = st.columns(2)
         with col_g:
             generate_path = st.button(
-                "🚀 Buat File Jalur KML dan KMZ", use_container_width=True,
+                "Generate KML & KMZ", use_container_width=True,
                 key="generate_path_cst_odp"
             )
         with col_p:
             publish_path = st.button(
-                "☁️ Publikasikan Jalur ke GitHub", use_container_width=True,
+                "Publikasikan ke GitHub", use_container_width=True,
                 key="publish_path_cst_odp"
             )
 
@@ -3235,7 +3235,7 @@ else:
                 download_col1, download_col2 = st.columns(2)
 
                 with download_col1:
-                    render_section_card("📄 Unduh File KML", compact=True)
+                    render_section_card("Unduh File KML", compact=True)
                     with open(kml_path, "rb") as file:
                         st.download_button(
                             "Unduh File KML",
@@ -3247,7 +3247,7 @@ else:
                         )
 
                 with download_col2:
-                    render_section_card("📦 Unduh File KMZ", compact=True)
+                    render_section_card("Unduh File KMZ", compact=True)
                     with open(kmz_path, "rb") as file:
                         st.download_button(
                             "Unduh File KMZ",
