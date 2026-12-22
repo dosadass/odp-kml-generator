@@ -236,10 +236,10 @@ st.markdown(
         height: 100dvh !important;
         transform: none !important;
         visibility: visible !important;
-        transition: width 380ms cubic-bezier(.22,.75,.25,1),
-                    min-width 380ms cubic-bezier(.22,.75,.25,1),
-                    max-width 380ms cubic-bezier(.22,.75,.25,1),
-                    flex-basis 380ms cubic-bezier(.22,.75,.25,1) !important;
+        /* Hanya animasikan lebar panel. Animasi min/max/flex-basis serentak
+           memicu layout berulang dan membuat isi sidebar tampak naik-turun. */
+        transition: width 420ms cubic-bezier(.20,.80,.20,1) !important;
+        will-change: width;
         overflow: hidden;
     }
     section[data-testid="stSidebar"] > div {
@@ -288,12 +288,23 @@ st.markdown(
         background: rgba(37,99,235,.14) !important;
     }
 
-    /* Biarkan lebar sidebar dan area konten bergerak dengan easing halus.
-       Animasi panel submenu tetap diatur terpisah di bawah. */
+    /* Area utama mengikuti perubahan lebar sidebar secara native.
+       Jangan animasikan margin/width konten utama: itu menyebabkan reflow
+       berulang dan efek visual seperti lag saat panel bergerak. */
     [data-testid="stMain"] {
         min-width: 0;
-        transition: width 380ms cubic-bezier(.22,.75,.25,1),
-                    margin-left 380ms cubic-bezier(.22,.75,.25,1) !important;
+        transition: none !important;
+    }
+
+    /* Label tidak boleh membungkus ketika panel sedang melewati lebar kecil.
+       Ini mencegah tinggi tombol berubah-ubah selama transisi sidebar. */
+    section[data-testid="stSidebar"] .stButton button,
+    section[data-testid="stSidebar"] .stButton button p,
+    section[data-testid="stSidebar"] .stButton button [data-testid="stMarkdownContainer"],
+    section[data-testid="stSidebar"] [data-testid="stCaptionContainer"] {
+        white-space: nowrap !important;
+        overflow: hidden !important;
+        text-overflow: ellipsis !important;
     }
 
     /* Marker state tidak memakan ruang; sidebar tidak lagi memuat logo DM. */
