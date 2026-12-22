@@ -293,6 +293,120 @@ st.markdown(
 
 
 # =========================================================
+# DATA MIGRASI ONU - PENYIMPANAN PERSISTEN DI GITHUB
+# =========================================================
+
+MIGRASI_GITHUB_PATH = "data/data_migrasi_onu.xlsx"
+MIGRASI_REQUIRED_COLUMNS = [
+    "OLT EXISTING", "ONU EXISTING", "OLT NEW", "ONU NEW"
+]
+
+
+def normalize_migration_dataframe(dataframe):
+    """Validasi dan rapikan struktur Excel migrasi ONU."""
+    df_migrasi = dataframe.copy()
+    df_migrasi.columns = [str(col).replace("\\ufeff", "").strip().upper() for col in df_migrasi.columns]
+
+    missing = [col for col in MIGRASI_REQUIRED_COLUMNS if col not in df_migrasi.columns]
+    if missing:
+        raise ValueError(
+            "Kolom wajib tidak ditemukan: " + ", ".join(missing)
+            + ". File harus memiliki OLT EXISTING, ONU EXISTING, OLT NEW, dan ONU NEW."
+        )
+
+    df_migrasi = df_migrasi[MIGRASI_REQUIRED_COLUMNS].copy()
+    for col in MIGRASI_REQUIRED_COLUMNS:
+        df_migrasi[col] = df_migrasi[col].fillna("").astype(str).str.strip()
+
+    df_migrasi = df_migrasi[
+        (df_migrasi["OLT EXISTING"] != "")
+        & (df_migrasi["ONU EXISTING"] != "")
+        & (df_migrasi["OLT NEW"] != "")
+        & (df_migrasi["ONU NEW"] != "")
+    ].copy()
+
+    # Format ONU: shelf/slot/port:urutan. Shelf tidak menjadi input pencarian.
+    pattern = re.compile(r"^\d+/\d+/\d+:\d+$")
+    invalid_existing = df_migrasi.loc[
+        ~df_migrasi["ONU EXISTING"].map(lambda value: bool(pattern.match(value))),
+        "ONU EXISTING"
+    ]
+    invalid_new = df_migrasi.loc[
+        ~df_migrasi["ONU NEW"].map(lambda value: bool(pattern.match(value))),
+        "ONU NEW"
+    ]
+    if not invalid_existing.empty or not invalid_new.empty:
+        raise ValueError(
+            "Ditemukan format ONU yang tidak sesuai pola shelf/slot/port:urutan. "
+            f"ONU Existing tidak valid: {len(invalid_existing):,}; "
+            f"ONU New tidak valid: {len(invalid_new):,}."
+        )
+
+    return df_migrasi.reset_index(drop=True)
+
+
+def github_migration_config():
+    token = st.secrets["GITHUB_TOKEN"]
+    repo = st.secrets["GITHUB_REPO"]
+    branch = st.secrets["GITHUB_BRANCH"]
+    return token, repo, branch
+
+
+def github_migration_headers(token):
+    return {
+        "Authorization": f"Bearer {token}",
+        "Accept": "application/vnd.github+json",
+        "X-GitHub-Api-Version": "2022-11-28",
+    }
+
+
+@st.cache_data(ttl=300, show_spinner=False)
+def load_migration_data_from_github(token, repo, branch):
+    """Ambil Excel migrasi tersimpan di repository; cache maksimal 5 menit."""
+    url = f"https://api.github.com/repos/{repo}/contents/{MIGRASI_GITHUB_PATH}"
+    response = requests.get(
+        url,
+        headers=github_migration_headers(token),
+        params={"ref": branch},
+        timeout=30,
+    )
+    if response.status_code == 404:
+        return None
+    response.raise_for_status()
+
+    content = base64.b64decode(response.json()["content"])
+    dataframe = pd.read_excel(io.BytesIO(content))
+    return normalize_migration_dataframe(dataframe)
+
+
+def save_migration_data_to_github(file_bytes, token, repo, branch):
+    """Simpan versi Excel terbaru ke GitHub agar tidak hilang saat aplikasi restart."""
+    url = f"https://api.github.com/repos/{repo}/contents/{MIGRASI_GITHUB_PATH}"
+    headers = github_migration_headers(token)
+
+    current = requests.get(
+        url, headers=headers, params={"ref": branch}, timeout=30
+    )
+    sha = None
+    if current.status_code == 200:
+        sha = current.json().get("sha")
+    elif current.status_code != 404:
+        current.raise_for_status()
+
+    payload = {
+        "message": f"Update data migrasi ONU - {datetime.now().strftime('%Y-%m-%d %H:%M')}",
+        "content": base64.b64encode(file_bytes).decode("utf-8"),
+        "branch": branch,
+    }
+    if sha:
+        payload["sha"] = sha
+
+    response = requests.put(url, headers=headers, json=payload, timeout=60)
+    response.raise_for_status()
+    return response.json()
+
+
+# =========================================================
 # SIDEBAR NAVIGASI
 # =========================================================
 
@@ -302,24 +416,44 @@ with st.sidebar:
         <div style="text-align:center; padding: 8px 0 12px;">
             <h2 style="margin-bottom:2px;">📍 DISTRICT MANAGEMENT</h2>
             <div style="font-size:14px; color:#64748B;">
-                Converter Excel to KMZ & KML
+                Network & Data Management Tools
             </div>
         </div>
         """,
         unsafe_allow_html=True,
     )
-
     st.markdown("---")
-    st.caption("NAVIGASI UTAMA")
+    st.caption("MENU UTAMA")
 
-    halaman = st.radio(
-        "Navigasi Menu",
-        ["Filter Data ODP & Customer", "Konversi Data ODP", "Konversi Data Customer", "Generator Jalur Customer–ODP"],
-        key="halaman_converter",
+    menu_utama = st.radio(
+        "Menu Utama",
+        ["Data Searching", "Network Management"],
+        key="menu_utama",
         label_visibility="collapsed",
     )
 
-    # Garis pemisah setelah bagian Navigasi Utama
+    if menu_utama == "Data Searching":
+        st.caption("DATA SEARCHING")
+        halaman = st.radio(
+            "Data Searching",
+            ["Search Migrasi ONU", "Kelola Data Migrasi ONU"],
+            key="submenu_searching",
+            label_visibility="collapsed",
+        )
+    else:
+        st.caption("NETWORK MANAGEMENT")
+        halaman = st.radio(
+            "Network Management",
+            [
+                "Filter Data ODP & Customer",
+                "Konversi Data ODP",
+                "Konversi Data Customer",
+                "Generator Jalur Customer–ODP",
+            ],
+            key="submenu_network",
+            label_visibility="collapsed",
+        )
+
     st.markdown("---")
 
 
@@ -328,7 +462,26 @@ with st.sidebar:
 # HEADER HALAMAN
 # =========================================================
 
-if halaman == "Konversi Data ODP":
+if halaman == "Search Migrasi ONU":
+    page_title = "Search Migrasi ONU"
+    page_description = (
+        "Cari perpindahan ONU CST berdasarkan OLT Existing, Slot Existing, "
+        "dan Port Existing."
+    )
+    section_title = "Pencarian Data Migrasi ONU"
+    upload_label = ""
+    output_prefix = "Migrasi_ONU"
+    point_type_label = "Migrasi ONU"
+elif halaman == "Kelola Data Migrasi ONU":
+    page_title = "Kelola Data Migrasi ONU"
+    page_description = (
+        "Perbarui file Excel migrasi ONU yang menjadi sumber pencarian seluruh pengguna."
+    )
+    section_title = "Pembaruan Data Migrasi ONU"
+    upload_label = ""
+    output_prefix = "Migrasi_ONU"
+    point_type_label = "Migrasi ONU"
+elif halaman == "Konversi Data ODP":
     page_title = "Konversi Data ODP ke KML / KMZ"
     page_description = (
         "Mengonversi data ODP dari Excel menjadi file KML atau KMZ "
@@ -563,7 +716,239 @@ def make_balloon_description(point_name, status, lat, lon, header_color, row, co
 # Generator Jalur Customer–ODP
 # =========================================================
 
-if halaman == "Filter Data ODP & Customer":
+if halaman == "Search Migrasi ONU":
+    st.markdown(
+        """
+        <div class="section-card">
+            <h3 style="margin:0;">Cari Berdasarkan OLT, Slot, dan Port Existing</h3>
+            <p style="margin:6px 0 0;color:#64748b;">
+                Pilih OLT Existing, lalu masukkan Slot dan Port. Nomor shelf dan urutan ONU
+                akan dicocokkan otomatis dari data migrasi.
+            </p>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+    try:
+        token, repo, branch = github_migration_config()
+        with st.spinner("Memuat data migrasi ONU..."):
+            migration_df = load_migration_data_from_github(token, repo, branch)
+
+        if migration_df is None:
+            st.warning(
+                "Data migrasi ONU belum tersedia di penyimpanan. "
+                "Admin perlu mengunggah file melalui menu Kelola Data Migrasi ONU."
+            )
+            st.stop()
+
+        if migration_df.empty:
+            st.warning("File migrasi ONU belum memiliki data.")
+            st.stop()
+
+        olt_options = sorted(migration_df["OLT EXISTING"].dropna().unique().tolist())
+        search_col1, search_col2, search_col3 = st.columns([2, 1, 1])
+        with search_col1:
+            selected_olt = st.selectbox(
+                "OLT Existing",
+                options=olt_options,
+                index=None,
+                placeholder="Pilih OLT Existing",
+                key="migration_search_olt",
+            )
+        with search_col2:
+            selected_slot = st.text_input(
+                "Slot Existing",
+                placeholder="Contoh: 3",
+                key="migration_search_slot",
+            )
+        with search_col3:
+            selected_port = st.text_input(
+                "Port Existing",
+                placeholder="Contoh: 1",
+                key="migration_search_port",
+            )
+
+        search_clicked = st.button(
+            "🔎 Search Migrasi ONU",
+            type="primary",
+            use_container_width=True,
+            key="run_migration_search",
+        )
+
+        if search_clicked:
+            if not selected_olt:
+                st.warning("Pilih OLT Existing terlebih dahulu.")
+            elif not selected_slot.strip() or not selected_port.strip():
+                st.warning("Isi Slot Existing dan Port Existing terlebih dahulu.")
+            elif not selected_slot.strip().isdigit() or not selected_port.strip().isdigit():
+                st.warning("Slot dan Port harus berupa angka.")
+            else:
+                onu_parts = migration_df["ONU EXISTING"].str.extract(
+                    r"^(\d+)/(\d+)/(\d+):(\d+)$"
+                )
+                matched_mask = (
+                    migration_df["OLT EXISTING"].eq(selected_olt)
+                    & onu_parts[1].eq(selected_slot.strip())
+                    & onu_parts[2].eq(selected_port.strip())
+                )
+                result_df = migration_df.loc[
+                    matched_mask, MIGRASI_REQUIRED_COLUMNS
+                ].reset_index(drop=True)
+
+                st.session_state["migration_search_result"] = result_df
+                st.session_state["migration_search_criteria"] = {
+                    "olt": selected_olt,
+                    "slot": selected_slot.strip(),
+                    "port": selected_port.strip(),
+                }
+
+        result_df = st.session_state.get("migration_search_result")
+        criteria = st.session_state.get("migration_search_criteria")
+        if result_df is not None and criteria:
+            st.markdown("### Hasil Pencarian")
+            st.caption(
+                f"Filter: {criteria['olt']} | Slot {criteria['slot']} | "
+                f"Port {criteria['port']}"
+            )
+            st.metric("Total ONU Ditemukan", f"{len(result_df):,}")
+
+            if result_df.empty:
+                st.info("Tidak ditemukan data ONU yang sesuai dengan kombinasi pencarian.")
+            else:
+                st.dataframe(
+                    result_df,
+                    use_container_width=True,
+                    hide_index=True,
+                    height=min(520, 38 + 35 * min(len(result_df), 13)),
+                )
+                excel_output = io.BytesIO()
+                with pd.ExcelWriter(excel_output, engine="openpyxl") as writer:
+                    result_df.to_excel(writer, index=False, sheet_name="Hasil Migrasi")
+                    ws = writer.sheets["Hasil Migrasi"]
+                    ws.freeze_panes = "A2"
+                    ws.auto_filter.ref = ws.dimensions
+                    for cells in ws.columns:
+                        max_len = max(
+                            (len(str(cell.value or "")) for cell in cells),
+                            default=10,
+                        )
+                        ws.column_dimensions[cells[0].column_letter].width = min(max_len + 3, 45)
+
+                st.download_button(
+                    "⬇️ Unduh Hasil Pencarian (Excel)",
+                    data=excel_output.getvalue(),
+                    file_name="Hasil_Pencarian_Migrasi_ONU.xlsx",
+                    mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                    use_container_width=True,
+                    key="download_migration_search",
+                )
+
+        st.divider()
+        st.caption(
+            f"Sumber data: {len(migration_df):,} baris | "
+            f"{len(olt_options)} OLT Existing tersedia | "
+            f"Data tersimpan di repository GitHub."
+        )
+
+    except KeyError as exc:
+        st.error(
+            f"Konfigurasi GitHub {exc} belum tersedia di Streamlit Secrets. "
+            "Fitur pencarian memerlukan GITHUB_TOKEN, GITHUB_REPO, dan GITHUB_BRANCH."
+        )
+    except requests.RequestException as exc:
+        st.error(f"Gagal mengambil data migrasi dari GitHub: {exc}")
+    except Exception as exc:
+        st.error(f"Terjadi kesalahan saat memuat pencarian migrasi ONU: {exc}")
+
+
+elif halaman == "Kelola Data Migrasi ONU":
+    st.markdown(
+        """
+        <div class="section-card">
+            <h3 style="margin:0;">Unggah dan Perbarui Master Migrasi ONU</h3>
+            <p style="margin:6px 0 0;color:#64748b;">
+                File terbaru akan disimpan di repository GitHub dan digunakan sebagai
+                sumber pencarian oleh seluruh pengguna aplikasi.
+            </p>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+    st.warning(
+        "Halaman ini khusus admin. Atur MIGRASI_ADMIN_PASSWORD di Streamlit Secrets "
+        "sebelum fitur pembaruan digunakan."
+    )
+    admin_password = st.text_input(
+        "Password Admin",
+        type="password",
+        key="migration_admin_password",
+    )
+    try:
+        configured_password = st.secrets["MIGRASI_ADMIN_PASSWORD"]
+    except Exception:
+        configured_password = ""
+
+    if not configured_password:
+        st.error("MIGRASI_ADMIN_PASSWORD belum diatur di Streamlit Secrets.")
+    elif admin_password != configured_password:
+        st.info("Masukkan password admin untuk membuka pengelolaan data.")
+    else:
+        st.success("Akses admin terverifikasi.")
+        migration_upload = st.file_uploader(
+            "Unggah Excel Migrasi ONU terbaru",
+            type=["xlsx"],
+            key="migration_admin_upload",
+        )
+
+        if migration_upload is not None:
+            try:
+                uploaded_bytes = migration_upload.getvalue()
+                preview_df = normalize_migration_dataframe(
+                    pd.read_excel(io.BytesIO(uploaded_bytes))
+                )
+                olt_count = preview_df["OLT EXISTING"].nunique()
+                st.success(
+                    f"File valid: {len(preview_df):,} baris data dan "
+                    f"{olt_count} OLT Existing."
+                )
+                st.dataframe(
+                    preview_df.head(10),
+                    use_container_width=True,
+                    hide_index=True,
+                )
+
+                if st.button(
+                    "☁️ Simpan dan Perbarui Data Migrasi",
+                    type="primary",
+                    use_container_width=True,
+                    key="save_migration_to_github",
+                ):
+                    try:
+                        token, repo, branch = github_migration_config()
+                        with st.spinner("Menyimpan data migrasi ke GitHub..."):
+                            save_migration_data_to_github(
+                                uploaded_bytes, token, repo, branch
+                            )
+                            load_migration_data_from_github.clear()
+                        st.success(
+                            "Data migrasi berhasil diperbarui. "
+                            "Seluruh pengguna akan menggunakan file terbaru."
+                        )
+                        st.caption(
+                            f"Repository: {repo} | Branch: {branch} | "
+                            f"File: {MIGRASI_GITHUB_PATH}"
+                        )
+                    except KeyError as exc:
+                        st.error(f"Konfigurasi GitHub {exc} belum tersedia.")
+                    except requests.RequestException as exc:
+                        st.error(f"Gagal menyimpan file ke GitHub: {exc}")
+            except Exception as exc:
+                st.error(f"File tidak dapat diproses: {exc}")
+
+
+elif halaman == "Filter Data ODP & Customer":
     st.markdown(
         """
         <div class="section-card">
