@@ -1661,7 +1661,7 @@ if halaman == "Migrasi ONU":
         "Cari perpindahan ONU CST berdasarkan OLT Existing, Slot Existing, "
         "dan Port Existing."
     )
-    section_title = "Pencarian Data Migrasi ONU"
+    section_title = "1. Cari Berdasarkan OLT, Slot, dan Port Existing"
     upload_label = ""
     output_prefix = "Migrasi_ONU"
     point_type_label = "Migrasi ONU"
@@ -1670,7 +1670,7 @@ elif halaman == "Data Migrasi Onu":
     page_description = (
         "Perbarui file Excel migrasi ONU yang menjadi sumber pencarian seluruh pengguna."
     )
-    section_title = "Pembaruan Data Migrasi ONU"
+    section_title = "1. Verifikasi Akses Admin"
     upload_label = ""
     output_prefix = "Migrasi_ONU"
     point_type_label = "Migrasi ONU"
@@ -1741,7 +1741,23 @@ def render_section_card(title, description=None, *, compact=False):
     )
 
 
-render_section_card(section_title)
+section_descriptions = {
+    "Migrasi ONU": "Pilih OLT Existing, lalu masukkan Slot dan Port. Nomor shelf dan urutan ONU akan dicocokkan otomatis dari data migrasi.",
+    "Filter Data ODP & Customer": "Unggah seluruh data ODP dan CST terbaru dari sistem. Selanjutnya, masukkan daftar ODP Referensi.",
+    "Generator Jalur Customer–ODP": "Sistem mencocokkan ODP Code pada data CST dengan Code pada Master ODP.",
+}
+render_section_card(section_title, section_descriptions.get(halaman))
+
+
+def render_folder_preview(level1, level2, level3, item_label):
+    """Pratinjau visual: mengikuti jumlah level aktif tanpa mengubah struktur KML."""
+    levels = [str(level1)]
+    levels.extend(str(level) for level in (level2, level3) if level != "Tanpa subfolder")
+    levels.append(str(item_label))
+    lines = [levels[0]]
+    lines.extend("    " * (i - 1) + "└── " + label for i, label in enumerate(levels[1:], start=1))
+    render_section_card("2.1. Pratinjau Struktur Folder", compact=True)
+    st.code("\n".join(lines), language=None)
 
 
 # =========================================================
@@ -1919,11 +1935,6 @@ def make_balloon_description(point_name, status, lat, lon, header_color, row, co
 # =========================================================
 
 if halaman == "Migrasi ONU":
-    render_section_card(
-        'Cari Berdasarkan OLT, Slot, dan Port Existing',
-        'Pilih OLT Existing, lalu masukkan Slot dan Port. Nomor shelf dan urutan ONU akan dicocokkan otomatis dari data migrasi.',
-    )
-
     try:
         token, repo, branch = github_migration_config()
         with st.spinner("Memuat data migrasi ONU..."):
@@ -2023,7 +2034,7 @@ if halaman == "Migrasi ONU":
         criteria = st.session_state.get("migration_search_criteria")
         if result_df is not None and criteria:
             render_section_card(
-                "Hasil Pencarian",
+                "2. Hasil Pencarian",
                 f"Filter: {criteria['olt']} | Slot {criteria['slot']} | "
                 f"Port {criteria['port']}"
             )
@@ -2060,12 +2071,13 @@ if halaman == "Migrasi ONU":
                     key="download_migration_search",
                 )
 
-        st.divider()
-        st.caption(
-            f"Sumber data: {len(migration_df):,} baris | "
-            f"{len(olt_options)} OLT Existing tersedia | "
-            f"Data tersimpan di repository GitHub."
-        )
+        if result_df is not None and criteria:
+            st.divider()
+            st.caption(
+                f"Sumber data: {len(migration_df):,} baris | "
+                f"{len(olt_options)} OLT Existing tersedia | "
+                f"Data tersimpan di repository GitHub."
+            )
 
     except KeyError as exc:
         st.error(
@@ -2079,11 +2091,6 @@ if halaman == "Migrasi ONU":
 
 
 elif halaman == "Data Migrasi Onu":
-    render_section_card(
-        'Unggah dan Perbarui Master Migrasi ONU',
-        'File terbaru akan disimpan di repository GitHub dan digunakan sebagai sumber pencarian oleh seluruh pengguna aplikasi.',
-    )
-
     st.warning(
         "Halaman ini khusus admin. Atur MIGRASI_ADMIN_PASSWORD di Streamlit Secrets "
         "sebelum fitur pembaruan digunakan."
@@ -2124,6 +2131,10 @@ elif halaman == "Data Migrasi Onu":
                 st.session_state.pop("migration_admin_password", None)
                 st.rerun()
 
+            render_section_card(
+                "2. Unggah Master Migrasi ONU",
+                "File terbaru akan disimpan di repository GitHub dan digunakan sebagai sumber pencarian oleh seluruh pengguna aplikasi.",
+            )
             migration_upload = st.file_uploader(
                 "Unggah Excel Migrasi ONU terbaru",
                 type=["xlsx"],
@@ -2137,15 +2148,12 @@ elif halaman == "Data Migrasi Onu":
                         pd.read_excel(io.BytesIO(uploaded_bytes))
                     )
                     olt_count = preview_df["OLT EXISTING"].nunique()
-                    st.success(
-                        f"File valid: {len(preview_df):,} baris data dan "
-                        f"{olt_count} OLT Existing."
-                    )
-                    st.dataframe(
-                        preview_df.head(10),
-                        use_container_width=True,
-                        hide_index=True,
-                    )
+                    with st.expander("File valid – Pratinjau data sebelum disimpan"):
+                        st.dataframe(
+                            preview_df.head(10),
+                            use_container_width=True,
+                            hide_index=True,
+                        )
 
                     if st.button(
                         "☁️ Simpan dan Perbarui Data Migrasi",
@@ -2160,9 +2168,14 @@ elif halaman == "Data Migrasi Onu":
                                     uploaded_bytes, token, repo, branch
                                 )
                                 load_migration_data_from_github.clear()
+                            render_section_card("3. Hasil Pembaruan Data")
                             st.success(
                                 "Data migrasi berhasil diperbarui. "
                                 "Seluruh pengguna akan menggunakan file terbaru."
+                            )
+                            st.caption(
+                                f"Total data tersimpan: {len(preview_df):,} baris | "
+                                f"{olt_count} OLT Existing"
                             )
                             st.caption(
                                 f"Repository: {repo} | Branch: {branch} | "
@@ -2196,11 +2209,6 @@ elif halaman == "Data Migrasi Onu":
 
 
 elif halaman == "Filter Data ODP & Customer":
-    render_section_card(
-        '2. Unggah Master Data Terbaru',
-        'Unggah seluruh data ODP dan CST terbaru dari sistem. Selanjutnya, masukkan ODP Referensi yang telah diidentifikasi dari tangkapan layar jalur relokasi.',
-    )
-
     col_odp_upload, col_cst_upload = st.columns(2)
     with col_odp_upload:
         master_odp_file = st.file_uploader(
@@ -2212,7 +2220,7 @@ elif halaman == "Filter Data ODP & Customer":
         )
 
     render_section_card(
-        "3. Masukkan Daftar ODP Referensi",
+        "2. Masukkan Daftar ODP Referensi",
         "Masukkan daftar ODP Referensi, satu kode per baris atau dipisahkan dengan koma. "
         "Kode duplikat akan diproses satu kali."
     )
@@ -2274,6 +2282,7 @@ elif halaman == "Filter Data ODP & Customer":
     if not both_files_ready:
         st.info("Unggah Master ODP dan Master CST untuk melanjutkan proses.")
 
+    filter_just_completed = False
     if st.button(
         "Filter",
         type="primary",
@@ -2384,13 +2393,15 @@ elif halaman == "Filter Data ODP & Customer":
                     "missing_from_master": missing_from_master,
                     "no_customer_codes": no_customer_codes,
                 }
-            st.success("Proses selesai. Data ODP dan CST berhasil disaring.")
+            filter_just_completed = True
         except Exception as exc:
             st.error(f"Proses penyaringan gagal: {exc}")
 
     result_summary = st.session_state.get("filter_result_summary")
     if result_summary:
-        render_section_card("4. Hasil Penyaringan Data")
+        render_section_card("3. Hasil Penyaringan Data")
+        if filter_just_completed:
+            st.success("Data ODP dan CST berhasil disaring.")
         metric1, metric2, metric3 = st.columns(3)
         metric1.metric("ODP Referensi", result_summary["reference_count"])
         metric2.metric("Data ODP", result_summary["odp_count"])
@@ -2434,11 +2445,6 @@ elif halaman == "Filter Data ODP & Customer":
 
 
 elif halaman == "Generator Jalur Customer–ODP":
-    render_section_card(
-        '2. Unggah Dua File Excel',
-        'Sistem mencocokkan ODP Code pada data CST dengan Code pada Master ODP.',
-    )
-
     col_cst, col_odp = st.columns(2)
     with col_cst:
         cst_file = st.file_uploader(
@@ -2452,22 +2458,18 @@ elif halaman == "Generator Jalur Customer–ODP":
     if cst_file is None or odp_file is None:
         st.info("Unggah kedua file Excel untuk memulai proses pembuatan jalur.")
 
-        render_section_card(
-            "Pengaturan Struktur Folder",
-            "Pengaturan akan aktif setelah kedua file Excel diunggah.",
-        )
-        for level in range(1, 4):
-            st.selectbox(
-                f"Folder Level {level}",
-                ["Unggah Data Excel terlebih dahulu"],
-                disabled=True,
-                key=f"path_disabled_folder_{level}",
-            )
-        render_section_card("Pratinjau Struktur Folder", compact=True)
-        st.code(
-            "ODP Code\n└── District Name\n    └── Kelurahan\n        └── Account No (garis CST → ODP)",
-            language=None,
-        )
+        folder_settings, folder_preview = st.columns(2, gap="medium")
+        with folder_settings:
+            render_section_card("2. Pengaturan Struktur Folder", compact=True)
+            for level in range(1, 4):
+                st.selectbox(
+                    f"Folder Level {level}",
+                    ["Unggah Data Excel terlebih dahulu"],
+                    disabled=True,
+                    key=f"path_disabled_folder_{level}",
+                )
+        with folder_preview:
+            render_folder_preview("ODP Code", "District Name", "Kelurahan", "Account No (garis CST → ODP)")
     else:
         try:
             cst_df = read_excel_auto_header(cst_file)
@@ -2547,31 +2549,25 @@ elif halaman == "Generator Jalur Customer–ODP":
         if default3 in [default1, default2]:
             default3 = "Tanpa subfolder"
 
-        render_section_card("Pengaturan Struktur Folder")
-        folder1 = st.selectbox(
-            "Level Folder 1", folder_columns,
-            index=folder_columns.index(default1), key="path_folder1"
-        )
-        folder2_options = ["Tanpa subfolder"] + folder_columns
-        folder2 = st.selectbox(
-            "Level Folder 2", folder2_options,
-            index=folder2_options.index(default2), key="path_folder2"
-        )
-        folder3_options = ["Tanpa subfolder"] + folder_columns
-        folder3 = st.selectbox(
-            "Level Folder 3", folder3_options,
-            index=folder3_options.index(default3), key="path_folder3"
-        )
-
-
-        render_section_card("Pratinjau Struktur Folder", compact=True)
-        preview = [str(folder1)]
-        if folder2 != "Tanpa subfolder":
-            preview.append(f"└── {folder2}")
-        if folder3 != "Tanpa subfolder":
-            preview.append(f"    └── {folder3}")
-        preview.append("        └── Account No (garis CST → ODP)")
-        st.code("\n".join(preview), language=None)
+        folder_settings, folder_preview = st.columns(2, gap="medium")
+        with folder_settings:
+            render_section_card("2. Pengaturan Struktur Folder", compact=True)
+            folder1 = st.selectbox(
+                "Level Folder 1", folder_columns,
+                index=folder_columns.index(default1), key="path_folder1"
+            )
+            folder2_options = ["Tanpa subfolder"] + folder_columns
+            folder2 = st.selectbox(
+                "Level Folder 2", folder2_options,
+                index=folder2_options.index(default2), key="path_folder2"
+            )
+            folder3_options = ["Tanpa subfolder"] + folder_columns
+            folder3 = st.selectbox(
+                "Level Folder 3", folder3_options,
+                index=folder3_options.index(default3), key="path_folder3"
+            )
+        with folder_preview:
+            render_folder_preview(folder1, folder2, folder3, "Account No (garis CST → ODP)")
 
         duplicate_folders = [folder1]
         if folder2 != "Tanpa subfolder":
@@ -2618,13 +2614,6 @@ elif halaman == "Generator Jalur Customer–ODP":
             "Hijau": "ff00ff00",
             "Putih": "ffffffff",
         }
-        st.success(
-            f"Total Data Customer: {len(cst_df):,} baris | Total Data Master ODP: {len(odp_df):,} baris"
-        )
-        st.caption(
-            f"Pencocokan: CST **ODP Code** → Master ODP **Code** | "
-            f"Koordinat CST: **Coordinate** | Koordinat ODP: **Coordinate**"
-        )
 
         col_g, col_p = st.columns(2)
         with col_g:
@@ -2731,6 +2720,11 @@ elif halaman == "Generator Jalur Customer–ODP":
                 st.stop()
 
             render_section_card("4. Hasil Pembuatan Jalur")
+            st.caption(
+                f"Data sumber: {len(cst_df):,} baris CST | "
+                f"{len(odp_df):,} baris Master ODP | "
+                "Pencocokan: CST ODP Code → Master ODP Code | Koordinat: Coordinate"
+            )
             m1, m2, m3, m4 = st.columns(4)
             m1.metric("Jalur Berhasil Dibuat", f"{stats_path['success']:,}")
             m2.metric("ODP Tidak Ditemukan", f"{stats_path['unmatched']:,}")
@@ -2771,6 +2765,7 @@ elif halaman == "Generator Jalur Customer–ODP":
                     st.dataframe(pd.DataFrame(unmatched_rows), use_container_width=True)
 
             if publish_path:
+                render_section_card("5. Detail Publikasi")
                 try:
                     token = st.secrets["GITHUB_TOKEN"]
                     repo = st.secrets["GITHUB_REPO"]
@@ -2824,23 +2819,21 @@ else:
     if uploaded_file is None:
         st.info(f"Silakan Unggah Data Excel untuk menampilkan pengaturan {point_type_label}.")
 
-        render_section_card(
-            "Pengaturan Struktur Folder",
-            "Pengaturan akan aktif setelah file Excel diunggah.",
-        )
-        for level in range(1, 4):
-            st.selectbox(
-                f"Folder Level {level}",
-                ["Unggah Data Excel terlebih dahulu"],
-                disabled=True,
-                key=f"disabled_folder_{level}",
-            )
-        render_section_card("Pratinjau Struktur Folder", compact=True)
-        if halaman == "Konversi Data ODP":
-            initial_preview = "Region\n└── District Name\n    └── Nama ODP"
-        else:
-            initial_preview = "ODP Code\n└── District Name\n    └── Kelurahan\n        └── Account No (titik CST)"
-        st.code(initial_preview, language=None)
+        folder_settings, folder_preview = st.columns(2, gap="medium")
+        with folder_settings:
+            render_section_card("2. Pengaturan Struktur Folder", compact=True)
+            for level in range(1, 4):
+                st.selectbox(
+                    f"Folder Level {level}",
+                    ["Unggah Data Excel terlebih dahulu"],
+                    disabled=True,
+                    key=f"disabled_folder_{level}",
+                )
+        with folder_preview:
+            if halaman == "Konversi Data ODP":
+                render_folder_preview("Region", "District Name", "Tanpa subfolder", "Nama ODP")
+            else:
+                render_folder_preview("ODP Code", "District Name", "Kelurahan", "Account No (titik CST)")
     else:
         try:
             df = read_excel_auto_header(uploaded_file)
@@ -2888,7 +2881,7 @@ else:
             col_info, col_button = st.columns([3, 1])
 
             with col_info:
-                st.info(f"👤 Ikon Customer yang digunakan: **{st.session_state.cst_icon_name}**")
+                st.caption(f"Ikon Customer yang digunakan: **{st.session_state.cst_icon_name}**")
 
             with col_button:
                 if st.button("🎨 Pilih Ikon", use_container_width=True):
@@ -2897,8 +2890,6 @@ else:
         # =====================================================
         # PENGATURAN STRUKTUR FOLDER DI HALAMAN UTAMA
         # =====================================================
-
-        render_section_card("Pengaturan Struktur Folder")
 
         if halaman == "Konversi Data ODP":
             default_folder_1 = (
@@ -2932,38 +2923,33 @@ else:
                 else "Tanpa subfolder"
             )
 
-        folder1 = st.selectbox(
-            "Level Folder 1",
-            folder_columns,
-            index=folder_columns.index(default_folder_1),
-            key=f"{halaman}_folder1",
-        )
+        folder_settings, folder_preview = st.columns(2, gap="medium")
+        with folder_settings:
+            render_section_card("2. Pengaturan Struktur Folder", compact=True)
+            folder1 = st.selectbox(
+                "Level Folder 1",
+                folder_columns,
+                index=folder_columns.index(default_folder_1),
+                key=f"{halaman}_folder1",
+            )
 
-        folder2_options = ["Tanpa subfolder"] + folder_columns
-        folder2 = st.selectbox(
-            "Level Folder 2",
-            folder2_options,
-            index=folder2_options.index(default_folder_2),
-            key=f"{halaman}_folder2",
-        )
+            folder2_options = ["Tanpa subfolder"] + folder_columns
+            folder2 = st.selectbox(
+                "Level Folder 2",
+                folder2_options,
+                index=folder2_options.index(default_folder_2),
+                key=f"{halaman}_folder2",
+            )
 
-        folder3_options = ["Tanpa subfolder"] + folder_columns
-        folder3 = st.selectbox(
-            "Level Folder 3",
-            folder3_options,
-            index=folder3_options.index(default_folder_3),
-            key=f"{halaman}_folder3",
-        )
-
-
-        render_section_card("Pratinjau Struktur Folder", compact=True)
-        preview_lines = [str(folder1)]
-        if folder2 != "Tanpa subfolder":
-            preview_lines.append(f"└── {folder2}")
-        if folder3 != "Tanpa subfolder":
-            preview_lines.append(f"    └── {folder3}")
-        preview_lines.append(f"        └── {point_type_label}")
-        st.code("\n".join(preview_lines), language=None)
+            folder3_options = ["Tanpa subfolder"] + folder_columns
+            folder3 = st.selectbox(
+                "Level Folder 3",
+                folder3_options,
+                index=folder3_options.index(default_folder_3),
+                key=f"{halaman}_folder3",
+            )
+        with folder_preview:
+            render_folder_preview(folder1, folder2, folder3, point_type_label)
 
         # Peringatan jika pengguna memilih kolom folder yang sama berulang.
         selected_folder_columns = [folder1]
@@ -2982,12 +2968,6 @@ else:
         # =====================================================
         # INFORMASI DATA DAN TOMBOL AKSI
         # =====================================================
-
-        st.success(f"📍 Kolom koordinat teridentifikasi: **{coordinate_label}**")
-        st.info(f"📊 Total data yang terbaca: **{len(df):,} baris**")
-
-        if halaman == "Konversi Data ODP":
-            st.info("Status ODP: IDLE (biru) | FULL (merah)")
 
         col_generate, col_publish = st.columns(2)
 
@@ -3183,7 +3163,7 @@ else:
             left, right = st.columns([1.05, 1])
 
             with left:
-                render_section_card("2. Hasil Generate File")
+                render_section_card("3. Hasil Generate File")
                 st.success("Pembuatan file berhasil diselesaikan.")
 
                 metric1, metric2, metric3 = st.columns(3)
@@ -3221,21 +3201,20 @@ else:
                         unsafe_allow_html=True,
                     )
 
-                st.success(
-                    f"File Berhasil Dibuat. Total titik: {stats['total']:,}, "
-                    f"tidak diproses: {stats['skipped']:,}."
+                st.caption(
+                    f"Total data yang terbaca: **{len(df):,} baris** | "
+                    f"Kolom koordinat: **{coordinate_label}**"
                 )
 
                 if halaman == "Konversi Data ODP":
                     st.caption(
-                        f"Rincian status ODP: {stats['idle']:,} IDLE dan "
-                        f"{stats['full']:,} FULL."
+                        f"Rincian status ODP: {stats['idle']:,} IDLE (biru) dan "
+                        f"{stats['full']:,} FULL (merah)."
                     )
 
                 download_col1, download_col2 = st.columns(2)
 
                 with download_col1:
-                    render_section_card("Unduh File KML", compact=True)
                     with open(kml_path, "rb") as file:
                         st.download_button(
                             "Unduh File KML",
@@ -3247,7 +3226,6 @@ else:
                         )
 
                 with download_col2:
-                    render_section_card("Unduh File KMZ", compact=True)
                     with open(kmz_path, "rb") as file:
                         st.download_button(
                             "Unduh File KMZ",
@@ -3263,7 +3241,7 @@ else:
             # =================================================
 
             with right:
-                render_section_card("3. Detail Publikasi")
+                render_section_card("4. Detail Publikasi")
 
                 if publish:
                     try:
