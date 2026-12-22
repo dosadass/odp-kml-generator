@@ -541,10 +541,20 @@ with st.sidebar:
                 </svg>
             </div>
 
-            <div class="brand-copy">
-                <div class="brand-kicker">NETWORK OPERATIONS</div>
-                <div class="brand-name">DISTRICT <span>MANAGEMENT</span></div>
-                <div class="brand-subtitle">Network &amp; Data Management Tools</div>
+            <div class="brand-copy" style="display:flex !important; flex-direction:column; visibility:visible !important; opacity:1 !important; width:auto; min-width:0; flex:1; color:#172033;">
+
+                <div class="brand-kicker" style="display:block !important; visibility:visible !important; opacity:1 !important; color:#64748b;">
+                    NETWORK OPERATIONS
+                </div>
+            
+                <div class="brand-name" style="display:block !important; visibility:visible !important; opacity:1 !important; color:#172033;">
+                    DISTRICT <span style="color:#1d4ed8;">MANAGEMENT</span>
+                </div>
+            
+                <div class="brand-subtitle" style="display:block !important; visibility:visible !important; opacity:1 !important; color:#64748b;">
+                    Network &amp; Data Management Tools
+                </div>
+            
             </div>
         </div>
         """,
