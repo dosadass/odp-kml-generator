@@ -521,8 +521,15 @@ with st.sidebar:
             background: #eaf1ff !important;
             color: #1d4ed8 !important;
         }
+        /* Animasi halus saat panel submenu dibuka. */
+        @keyframes submenuEnter {
+            from { opacity: 0; transform: translateY(-7px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
         section[data-testid="stSidebar"] .st-key-nav-sub-data,
         section[data-testid="stSidebar"] .st-key-nav-sub-network {
+            animation: submenuEnter .24s ease-out both;
+            transform-origin: top center;
             background: #f8fafc;
             border: 1px solid #e2e8f0;
             border-radius: 10px;
@@ -564,9 +571,20 @@ with st.sidebar:
             font-weight: 700 !important;
             box-shadow: 0 2px 5px rgba(29,78,216,.17) !important;
         }
+        section[data-testid="stSidebar"] .st-key-nav-sub-data .stButton > button,
+        section[data-testid="stSidebar"] .st-key-nav-sub-network .stButton > button {
+            display: flex !important;
+            align-items: center !important;
+            justify-content: flex-start !important;
+            text-align: left !important;
+        }
+        section[data-testid="stSidebar"] .st-key-nav-sub-data .stButton > button > div,
+        section[data-testid="stSidebar"] .st-key-nav-sub-network .stButton > button > div,
         section[data-testid="stSidebar"] .st-key-nav-sub-data .stButton > button p,
         section[data-testid="stSidebar"] .st-key-nav-sub-network .stButton > button p {
+            width: 100% !important;
             text-align: left !important;
+            justify-content: flex-start !important;
             margin: 0 !important;
         }
         </style>
