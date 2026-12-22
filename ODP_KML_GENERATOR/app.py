@@ -487,115 +487,148 @@ with st.sidebar:
     st.markdown(
         """
         <style>
-        section[data-testid="stSidebar"] .stButton > button {
+        /* Sidebar navigation: clear hierarchy, compact spacing, separate menu cards. */
+        section[data-testid="stSidebar"] .st-key-nav-main-data,
+        section[data-testid="stSidebar"] .st-key-nav-main-network {
+            background: #f8fafc;
+            border: 1px solid #dbe3ee;
+            border-radius: 11px;
+            padding: 3px;
+            margin: 7px 0 5px;
+            box-shadow: 0 1px 3px rgba(15,23,42,.045);
+        }
+        section[data-testid="stSidebar"] .st-key-nav-main-data [data-testid="stVerticalBlock"],
+        section[data-testid="stSidebar"] .st-key-nav-main-network [data-testid="stVerticalBlock"] {
+            gap: 0 !important;
+        }
+        section[data-testid="stSidebar"] .st-key-nav-main-data .stButton > button,
+        section[data-testid="stSidebar"] .st-key-nav-main-network .stButton > button {
+            min-height: 43px !important;
             width: 100% !important;
-            display: flex !important;
-            align-items: center !important;
             justify-content: flex-start !important;
             text-align: left !important;
-            padding: 7px 12px !important;
+            padding: 8px 12px !important;
+            border: 0 !important;
             border-radius: 8px !important;
-            min-height: 39px !important;
+            background: transparent !important;
+            color: #172033 !important;
+            font-size: 13px !important;
+            font-weight: 700 !important;
+            box-shadow: none !important;
         }
-        section[data-testid="stSidebar"] .stButton > button > div {
+        section[data-testid="stSidebar"] .st-key-nav-main-data .stButton > button:hover,
+        section[data-testid="stSidebar"] .st-key-nav-main-network .stButton > button:hover {
+            background: #eaf1ff !important;
+            color: #1d4ed8 !important;
+        }
+        section[data-testid="stSidebar"] .st-key-nav-sub-data,
+        section[data-testid="stSidebar"] .st-key-nav-sub-network {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            margin: 4px 0 10px 13px;
+            padding: 6px 7px 6px 10px;
+            border-left: 3px solid #cbd5e1;
+        }
+        section[data-testid="stSidebar"] .st-key-nav-sub-data [data-testid="stVerticalBlock"],
+        section[data-testid="stSidebar"] .st-key-nav-sub-network [data-testid="stVerticalBlock"] {
+            gap: 4px !important;
+        }
+        section[data-testid="stSidebar"] .st-key-nav-sub-data .stButton > button,
+        section[data-testid="stSidebar"] .st-key-nav-sub-network .stButton > button {
+            min-height: 37px !important;
             width: 100% !important;
             justify-content: flex-start !important;
-        }
-        section[data-testid="stSidebar"] .stButton > button p {
-            width: 100% !important;
             text-align: left !important;
-            margin: 0 !important;
+            padding: 6px 10px !important;
+            border: 1px solid #e2e8f0 !important;
+            border-radius: 7px !important;
+            background: #ffffff !important;
+            color: #475569 !important;
+            font-size: 12.5px !important;
+            font-weight: 550 !important;
+            box-shadow: 0 1px 2px rgba(15,23,42,.025) !important;
+            transition: all .15s ease;
         }
-        section[data-testid="stSidebar"] .nav-main-button button {
-            font-weight: 700 !important;
-            color: #14213d !important;
-            background: #f8fafc !important;
-            border: 1px solid #dbe3ee !important;
-            box-shadow: 0 1px 2px rgba(15, 23, 42, .04) !important;
-        }
-        section[data-testid="stSidebar"] .nav-main-button button:hover {
+        section[data-testid="stSidebar"] .st-key-nav-sub-data .stButton > button:hover,
+        section[data-testid="stSidebar"] .st-key-nav-sub-network .stButton > button:hover {
             background: #eff6ff !important;
             border-color: #bfdbfe !important;
+            color: #1d4ed8 !important;
         }
-        section[data-testid="stSidebar"] .nav-sub-button {
-            padding: 2px 0 2px 12px;
-            margin: 3px 0 3px 10px;
-            border-left: 2px solid #e2e8f0;
-        }
-        section[data-testid="stSidebar"] .nav-sub-button button {
-            padding-left: 12px !important;
-            font-weight: 500 !important;
-            color: #334155 !important;
-            background: #ffffff !important;
-            border: 1px solid #e2e8f0 !important;
-            box-shadow: 0 1px 2px rgba(15, 23, 42, .03) !important;
-        }
-        section[data-testid="stSidebar"] .nav-sub-button button:hover {
-            background: #f8fafc !important;
-            border-color: #cbd5e1 !important;
-        }
-        section[data-testid="stSidebar"] .nav-sub-button button[kind="primary"] {
+        section[data-testid="stSidebar"] .st-key-nav-sub-data .stButton > button[kind="primary"],
+        section[data-testid="stSidebar"] .st-key-nav-sub-network .stButton > button[kind="primary"] {
             background: #1d4ed8 !important;
-            color: #ffffff !important;
             border-color: #1d4ed8 !important;
+            color: #ffffff !important;
             font-weight: 700 !important;
-            box-shadow: 0 2px 5px rgba(29, 78, 216, .18) !important;
+            box-shadow: 0 2px 5px rgba(29,78,216,.17) !important;
+        }
+        section[data-testid="stSidebar"] .st-key-nav-sub-data .stButton > button p,
+        section[data-testid="stSidebar"] .st-key-nav-sub-network .stButton > button p {
+            text-align: left !important;
+            margin: 0 !important;
         }
         </style>
         """,
         unsafe_allow_html=True,
     )
-    st.markdown("<div style='height:1px;background:#e2e8f0;margin:0 0 14px;'></div>", unsafe_allow_html=True)
+    st.markdown(
+        "<div style='height:1px;background:#e2e8f0;margin:0 0 13px;'></div>",
+        unsafe_allow_html=True,
+    )
     st.caption("MENU UTAMA")
 
-    # Menu utama: klik kelompok lain akan menutup kelompok yang sebelumnya terbuka.
-    with st.container():
-        st.markdown('<div class="nav-main-button">', unsafe_allow_html=True)
+    # Menu utama tampil sebagai kartu; hanya satu kelompok submenu yang terbuka.
+    with st.container(key="nav-main-data"):
         if st.button("📂  Data Searching", key="toggle_data_searching", use_container_width=True):
             st.session_state["menu_terbuka"] = (
                 "" if st.session_state["menu_terbuka"] == "Data Searching" else "Data Searching"
             )
             st.rerun()
-        st.markdown('</div>', unsafe_allow_html=True)
 
     if st.session_state["menu_terbuka"] == "Data Searching":
-        # Kelola data adalah langkah awal sebelum pencarian data migrasi.
-        for label, nama_halaman, key in [
-            ("Kelola Data Migrasi ONU", "Kelola Data Migrasi ONU", "nav_kelola_migrasi"),
-            ("Search Migrasi ONU", "Search Migrasi ONU", "nav_search_migrasi"),
-        ]:
-            marker = "●" if st.session_state["halaman_navigasi"] == nama_halaman else "○"
-            st.markdown('<div class="nav-sub-button">', unsafe_allow_html=True)
-            if st.button(f"{marker}  {label}", key=key, use_container_width=True,
-                         type="primary" if st.session_state["halaman_navigasi"] == nama_halaman else "secondary"):
-                st.session_state["halaman_navigasi"] = nama_halaman
-                st.session_state["menu_terbuka"] = "Data Searching"
-                st.rerun()
-            st.markdown('</div>', unsafe_allow_html=True)
+        with st.container(key="nav-sub-data"):
+            for label, nama_halaman, key in [
+                ("Kelola Data Migrasi ONU", "Kelola Data Migrasi ONU", "nav_kelola_migrasi"),
+                ("Search Migrasi ONU", "Search Migrasi ONU", "nav_search_migrasi"),
+            ]:
+                marker = "●" if st.session_state["halaman_navigasi"] == nama_halaman else "○"
+                if st.button(
+                    f"{marker}  {label}",
+                    key=key,
+                    use_container_width=True,
+                    type="primary" if st.session_state["halaman_navigasi"] == nama_halaman else "secondary",
+                ):
+                    st.session_state["halaman_navigasi"] = nama_halaman
+                    st.session_state["menu_terbuka"] = "Data Searching"
+                    st.rerun()
 
-    with st.container():
-        st.markdown('<div class="nav-main-button">', unsafe_allow_html=True)
+    with st.container(key="nav-main-network"):
         if st.button("🌐  Network Management", key="toggle_network_management", use_container_width=True):
             st.session_state["menu_terbuka"] = (
                 "" if st.session_state["menu_terbuka"] == "Network Management" else "Network Management"
             )
             st.rerun()
-        st.markdown('</div>', unsafe_allow_html=True)
 
     if st.session_state["menu_terbuka"] == "Network Management":
-        for index, nama_halaman in enumerate(halaman_network):
-            marker = "●" if st.session_state["halaman_navigasi"] == nama_halaman else "○"
-            st.markdown('<div class="nav-sub-button">', unsafe_allow_html=True)
-            if st.button(f"{marker}  {nama_halaman}", key=f"nav_network_{index}",
-                         use_container_width=True,
-                         type="primary" if st.session_state["halaman_navigasi"] == nama_halaman else "secondary"):
-                st.session_state["halaman_navigasi"] = nama_halaman
-                st.session_state["menu_terbuka"] = "Network Management"
-                st.rerun()
-            st.markdown('</div>', unsafe_allow_html=True)
+        with st.container(key="nav-sub-network"):
+            for index, nama_halaman in enumerate(halaman_network):
+                marker = "●" if st.session_state["halaman_navigasi"] == nama_halaman else "○"
+                if st.button(
+                    f"{marker}  {nama_halaman}",
+                    key=f"nav_network_{index}",
+                    use_container_width=True,
+                    type="primary" if st.session_state["halaman_navigasi"] == nama_halaman else "secondary",
+                ):
+                    st.session_state["halaman_navigasi"] = nama_halaman
+                    st.session_state["menu_terbuka"] = "Network Management"
+                    st.rerun()
 
-    st.markdown("<div style='height:1px;background:#e2e8f0;margin:14px 0 8px;'></div>", unsafe_allow_html=True)
-
+    st.markdown(
+        "<div style='height:1px;background:#e2e8f0;margin:13px 0 8px;'></div>",
+        unsafe_allow_html=True,
+    )
 
 halaman = st.session_state["halaman_navigasi"]
 
