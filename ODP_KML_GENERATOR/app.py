@@ -131,6 +131,16 @@ st.markdown(
         visibility: hidden !important;
         pointer-events: none !important;
     }
+    /* Sembunyikan kotak tooltip saja (bukan tombol/target hover).
+       Menu, popover interaktif, dropdown, dan dialog tetap bekerja. */
+    [data-testid="stTooltipContent"]:not(:has([data-testid="stTooltipErrorContent"])),
+    [role="tooltip"]:not([data-testid="stTooltipErrorContent"]):not(:has([data-testid="stTooltipErrorContent"])),
+    [data-baseweb="tooltip"]:not([data-testid="stTooltipErrorContent"]):not(:has([data-testid="stTooltipErrorContent"])) {
+        display: none !important;
+        visibility: hidden !important;
+        pointer-events: none !important;
+        opacity: 0 !important;
+    }
     .dm-topbar-brand {
         position: fixed;
         top: 0;
@@ -142,6 +152,47 @@ st.markdown(
         z-index: 999993;
         pointer-events: none;
     }
+    /* Informasi konteks halaman aktif di kanan; bukan tombol atau tautan. */
+    .dm-topbar-context {
+        position: fixed;
+        top: 0;
+        right: 24px;
+        height: var(--dm-header-height);
+        max-width: calc(100vw - 308px);
+        display: flex;
+        align-items: center;
+        box-sizing: border-box;
+        z-index: 999993;
+        pointer-events: none;
+    }
+    .dm-context-copy {
+        min-width: 0;
+        max-width: 100%;
+        padding-left: 22px;
+        border-left: 1px solid var(--line);
+        text-align: right;
+    }
+    .dm-context-group {
+        font-size: 10px;
+        font-weight: 650;
+        line-height: 1.35;
+        letter-spacing: .45px;
+        color: var(--muted);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    .dm-context-page {
+        color: var(--navy);
+        font-size: 14px;
+        font-weight: 700;
+        line-height: 1.4;
+        margin-top: 4px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
     /* Elemen identitas fixed tidak boleh mengambil ruang pada isi halaman. */
     div[data-testid="stElementContainer"]:has(.dm-topbar-brand),
     div.element-container:has(.dm-topbar-brand) {
@@ -275,7 +326,18 @@ st.markdown(
         .dm-topbar-brand .brand-kicker { font-size: 8px; }
         .dm-topbar-brand .brand-name { font-size: 12px; }
         .dm-topbar-brand .brand-subtitle { font-size: 9px; }
+        .dm-topbar-context {
+            right: 10px;
+            max-width: max(0px, calc(100vw - 230px));
+        }
+        .dm-context-copy { padding-left: 9px; }
+        .dm-context-group { font-size: 9px; letter-spacing: 0; }
+        .dm-context-page { font-size: 11px; margin-top: 2px; }
         .block-container { padding-left: .85rem; padding-right: .85rem; }
+    }
+    /* Di layar sangat sempit, identitas DM tetap menjadi prioritas. */
+    @media (max-width: 350px) {
+        .dm-topbar-context { display: none !important; }
     }
     div[data-testid="stVerticalBlock"] > div { gap: .85rem; }
 
@@ -829,7 +891,15 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
-# Logo dan tiga baris identitas berada dalam header putih, di luar sidebar.
+# Header kiri: identitas DM. Header kanan: grup/menu halaman aktif.
+# Nilai berasal dari session state navigasi yang sudah ada; tidak ada link,
+# tombol edit, menu pengaturan, atau data teknis repository.
+halaman_header = st.session_state.get("halaman_navigasi", "Search Migrasi ONU")
+kelompok_header = (
+    "Data Searching"
+    if halaman_header in ("Search Migrasi ONU", "Kelola Data Migrasi ONU")
+    else "Network Management"
+)
 st.markdown(
     '<div class="dm-topbar-brand">'
     + DM_BRAND_MARK.strip()
@@ -837,6 +907,11 @@ st.markdown(
       '<div class="brand-kicker">NETWORK OPERATIONS</div>'
       '<div class="brand-name">DISTRICT <span>MANAGEMENT</span></div>'
       '<div class="brand-subtitle">Network &amp; Data Management Tools</div>'
+      '</div></div>'
+    + '<div class="dm-topbar-context" role="group" aria-label="Halaman aktif">'
+      '<div class="dm-context-copy">'
+    + f'<div class="dm-context-group">{html.escape(kelompok_header)}</div>'
+    + f'<div class="dm-context-page">{html.escape(str(halaman_header))}</div>'
       '</div></div>',
     unsafe_allow_html=True,
 )
@@ -1033,7 +1108,6 @@ with st.sidebar:
         st.button(
             "☰" if sidebar_ringkas else "<<",
             key="dm_sidebar_toggle_button",
-            help="Buka atau tutup sidebar",
             use_container_width=True,
             on_click=toggle_sidebar_ringkas,
         )
@@ -1048,7 +1122,6 @@ with st.sidebar:
             st.button(
                 "📂  Data Searching",
                 key="toggle_data_searching",
-                help="Data Searching",
                 use_container_width=True,
                 on_click=toggle_kelompok_menu,
                 args=("Data Searching",),
@@ -1074,7 +1147,6 @@ with st.sidebar:
             st.button(
                 "🌐  Network Management",
                 key="toggle_network_management",
-                help="Network Management",
                 use_container_width=True,
                 on_click=toggle_kelompok_menu,
                 args=("Network Management",),
