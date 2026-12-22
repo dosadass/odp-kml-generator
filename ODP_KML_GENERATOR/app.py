@@ -510,20 +510,36 @@ with st.sidebar:
             font-weight: 700 !important;
             color: #14213d !important;
             background: #f8fafc !important;
-            border: 1px solid #e2e8f0 !important;
+            border: 1px solid #dbe3ee !important;
+            box-shadow: 0 1px 2px rgba(15, 23, 42, .04) !important;
+        }
+        section[data-testid="stSidebar"] .nav-main-button button:hover {
+            background: #eff6ff !important;
+            border-color: #bfdbfe !important;
+        }
+        section[data-testid="stSidebar"] .nav-sub-button {
+            padding: 2px 0 2px 12px;
+            margin: 3px 0 3px 10px;
+            border-left: 2px solid #e2e8f0;
         }
         section[data-testid="stSidebar"] .nav-sub-button button {
-            padding-left: 24px !important;
+            padding-left: 12px !important;
             font-weight: 500 !important;
             color: #334155 !important;
-            background: transparent !important;
-            border: 1px solid transparent !important;
+            background: #ffffff !important;
+            border: 1px solid #e2e8f0 !important;
+            box-shadow: 0 1px 2px rgba(15, 23, 42, .03) !important;
+        }
+        section[data-testid="stSidebar"] .nav-sub-button button:hover {
+            background: #f8fafc !important;
+            border-color: #cbd5e1 !important;
         }
         section[data-testid="stSidebar"] .nav-sub-button button[kind="primary"] {
             background: #1d4ed8 !important;
             color: #ffffff !important;
             border-color: #1d4ed8 !important;
             font-weight: 700 !important;
+            box-shadow: 0 2px 5px rgba(29, 78, 216, .18) !important;
         }
         </style>
         """,
@@ -872,7 +888,12 @@ if halaman == "Search Migrasi ONU":
             st.warning("File migrasi ONU belum memiliki data.")
             st.stop()
 
-        olt_options = sorted(migration_df["OLT EXISTING"].dropna().unique().tolist())
+        # Pecah format ONU EXISTING: shelf/slot/port:urutan CST.
+        # Contoh 1/3/1:25 berarti shelf 1, slot 3, port 1, urutan CST 25.
+        onu_parts = migration_df["ONU EXISTING"].astype(str).str.extract(
+            r"^(\d+)/(\d+)/(\d+):(\d+)$"
+        )
+        olt_options = sorted(migration_df["OLT EXISTING"].dropna().astype(str).unique().tolist())
         search_col1, search_col2, search_col3 = st.columns([2, 1, 1])
         with search_col1:
             selected_olt = st.selectbox(
@@ -882,17 +903,39 @@ if halaman == "Search Migrasi ONU":
                 placeholder="Pilih OLT Existing",
                 key="migration_search_olt",
             )
+
+        # Slot tersedia mengikuti OLT yang dipilih, bukan input angka manual.
+        slot_options = []
+        if selected_olt:
+            olt_mask = migration_df["OLT EXISTING"].astype(str).eq(selected_olt)
+            slot_options = sorted(onu_parts.loc[olt_mask, 1].dropna().unique().tolist(), key=lambda x: int(x))
         with search_col2:
-            selected_slot = st.text_input(
+            selected_slot = st.selectbox(
                 "Slot Existing",
-                placeholder="Contoh: 3",
-                key="migration_search_slot",
+                options=slot_options,
+                index=None,
+                placeholder="Pilih Slot",
+                key=f"migration_search_slot_{selected_olt or 'none'}",
+                disabled=not bool(selected_olt),
+            )
+
+        # Port tersedia mengikuti kombinasi OLT + Slot yang dipilih.
+        port_options = []
+        if selected_olt and selected_slot:
+            olt_mask = migration_df["OLT EXISTING"].astype(str).eq(selected_olt)
+            slot_mask = onu_parts[1].eq(str(selected_slot))
+            port_options = sorted(
+                onu_parts.loc[olt_mask & slot_mask, 2].dropna().unique().tolist(),
+                key=lambda x: int(x),
             )
         with search_col3:
-            selected_port = st.text_input(
+            selected_port = st.selectbox(
                 "Port Existing",
-                placeholder="Contoh: 1",
-                key="migration_search_port",
+                options=port_options,
+                index=None,
+                placeholder="Pilih Port",
+                key=f"migration_search_port_{selected_olt or 'none'}_{selected_slot or 'none'}",
+                disabled=not bool(selected_slot),
             )
 
         search_clicked = st.button(
@@ -905,18 +948,13 @@ if halaman == "Search Migrasi ONU":
         if search_clicked:
             if not selected_olt:
                 st.warning("Pilih OLT Existing terlebih dahulu.")
-            elif not selected_slot.strip() or not selected_port.strip():
-                st.warning("Isi Slot Existing dan Port Existing terlebih dahulu.")
-            elif not selected_slot.strip().isdigit() or not selected_port.strip().isdigit():
-                st.warning("Slot dan Port harus berupa angka.")
+            elif not selected_slot or not selected_port:
+                st.warning("Pilih Slot Existing dan Port Existing terlebih dahulu.")
             else:
-                onu_parts = migration_df["ONU EXISTING"].str.extract(
-                    r"^(\d+)/(\d+)/(\d+):(\d+)$"
-                )
                 matched_mask = (
-                    migration_df["OLT EXISTING"].eq(selected_olt)
-                    & onu_parts[1].eq(selected_slot.strip())
-                    & onu_parts[2].eq(selected_port.strip())
+                    migration_df["OLT EXISTING"].astype(str).eq(selected_olt)
+                    & onu_parts[1].eq(str(selected_slot))
+                    & onu_parts[2].eq(str(selected_port))
                 )
                 result_df = migration_df.loc[
                     matched_mask, MIGRASI_REQUIRED_COLUMNS
@@ -925,8 +963,8 @@ if halaman == "Search Migrasi ONU":
                 st.session_state["migration_search_result"] = result_df
                 st.session_state["migration_search_criteria"] = {
                     "olt": selected_olt,
-                    "slot": selected_slot.strip(),
-                    "port": selected_port.strip(),
+                    "slot": str(selected_slot),
+                    "port": str(selected_port),
                 }
 
         result_df = st.session_state.get("migration_search_result")
