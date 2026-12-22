@@ -1,10 +1,12 @@
 import base64
 import html
+import hmac
 import io
 import json
 import re
 import zipfile
 from datetime import datetime
+from urllib.parse import urlsplit
 
 import pandas as pd
 import requests
@@ -525,6 +527,38 @@ st.markdown(
         padding: 0;
     }
 
+    /* Arsip: daftar tautan ringkas, bukan pratinjau isi Google Sheets. */
+    .st-key-activity-archive-list [class*="st-key-activity-period-"] {
+        background: #ffffff;
+        border-color: var(--line) !important;
+        border-radius: 12px !important;
+    }
+    .st-key-activity-archive-list [data-testid="stLinkButton"] a {
+        min-height: 42px;
+        border: 1px solid #dbe5f2;
+        border-radius: 9px;
+        color: #1d4ed8;
+        background: #ffffff;
+        font-size: 13px;
+        font-weight: 650;
+        text-decoration: none;
+    }
+    .st-key-activity-archive-list [data-testid="stLinkButton"] a:hover {
+        background: #eff6ff;
+        border-color: #bfdbfe;
+    }
+    .activity-period {
+        color: var(--ink);
+        font-size: 14px;
+        font-weight: 650;
+        overflow-wrap: anywhere;
+    }
+    .activity-period-sub {
+        color: var(--muted);
+        font-size: 12px;
+        margin-top: 3px;
+    }
+
     .metric-card {
         background: #ffffff;
         padding: 18px 14px;
@@ -821,7 +855,7 @@ st.markdown(
 
     /* Kotak menu: border lengkap, termasuk di sisi kanan; tidak ada clip
        setelah panel mencapai lebar akhirnya. */
-    section[data-testid="stSidebar"] :is(.st-key-nav-main-data, .st-key-nav-main-network) {
+    section[data-testid="stSidebar"] :is(.st-key-nav-main-data, .st-key-nav-main-network, .st-key-nav-main-archive) {
         width: 100% !important;
         min-width: 0 !important;
         max-width: 100% !important;
@@ -831,7 +865,7 @@ st.markdown(
         border: 0 !important;
         gap: 0 !important;
     }
-    section[data-testid="stSidebar"] :is(.st-key-nav-main-data, .st-key-nav-main-network) .stButton button {
+    section[data-testid="stSidebar"] :is(.st-key-nav-main-data, .st-key-nav-main-network, .st-key-nav-main-archive) .stButton button {
         width: 100% !important;
         min-height: 42px !important;
         display: flex !important;
@@ -849,13 +883,13 @@ st.markdown(
         box-sizing: border-box !important;
         transition: background 140ms ease, border-color 140ms ease, color 140ms ease !important;
     }
-    section[data-testid="stSidebar"] :is(.st-key-nav-main-data, .st-key-nav-main-network) .stButton button:hover {
+    section[data-testid="stSidebar"] :is(.st-key-nav-main-data, .st-key-nav-main-network, .st-key-nav-main-archive) .stButton button:hover {
         background: #f1f5f9 !important;
         border-color: #bfdbfe !important;
         color: #1d4ed8 !important;
         transform: none !important;
     }
-    section[data-testid="stSidebar"] :is(.st-key-nav-main-data, .st-key-nav-main-network) .stButton button p {
+    section[data-testid="stSidebar"] :is(.st-key-nav-main-data, .st-key-nav-main-network, .st-key-nav-main-archive) .stButton button p {
         width: 100% !important;
         text-align: left !important;
         margin: 0 !important;
@@ -869,7 +903,7 @@ st.markdown(
 
     /* Accordion hanya berubah tinggi saat grup diklik. Collapse rail tidak
        mengubah display, grid-template-rows, atau marginnya. */
-    section[data-testid="stSidebar"] :is(.st-key-nav-motion-data, .st-key-nav-motion-network) {
+    section[data-testid="stSidebar"] :is(.st-key-nav-motion-data, .st-key-nav-motion-network, .st-key-nav-motion-archive) {
         display: grid !important;
         grid-template-rows: 0fr;
         min-height: 0 !important;
@@ -881,13 +915,14 @@ st.markdown(
         transition: grid-template-rows 300ms cubic-bezier(.22,.75,.25,1),
                     opacity 180ms ease, visibility 0s linear 300ms !important;
     }
-    section[data-testid="stSidebar"] :is(.st-key-nav-motion-data, .st-key-nav-motion-network) > * {
+    section[data-testid="stSidebar"] :is(.st-key-nav-motion-data, .st-key-nav-motion-network, .st-key-nav-motion-archive) > * {
         min-height: 0 !important;
         overflow: hidden !important;
         gap: 0 !important;
     }
     section[data-testid="stSidebar"]:is([data-dm-group="data"], :not([data-dm-group]):has(.dm-menu-data-open)) .st-key-nav-motion-data,
-    section[data-testid="stSidebar"]:is([data-dm-group="network"], :not([data-dm-group]):has(.dm-menu-network-open)) .st-key-nav-motion-network {
+    section[data-testid="stSidebar"]:is([data-dm-group="network"], :not([data-dm-group]):has(.dm-menu-network-open)) .st-key-nav-motion-network,
+    section[data-testid="stSidebar"]:is([data-dm-group="archive"], :not([data-dm-group]):has(.dm-menu-archive-open)) .st-key-nav-motion-archive {
         grid-template-rows: 1fr;
         opacity: 1;
         visibility: visible;
@@ -895,12 +930,27 @@ st.markdown(
         transition: grid-template-rows 300ms cubic-bezier(.22,.75,.25,1),
                     opacity 180ms ease, visibility 0s !important;
     }
-    section[data-testid="stSidebar"][data-dm-suspend-accordion] :is(.st-key-nav-motion-data, .st-key-nav-motion-network) {
+    section[data-testid="stSidebar"][data-dm-suspend-accordion] :is(.st-key-nav-motion-data, .st-key-nav-motion-network, .st-key-nav-motion-archive) {
         transition: none !important;
     }
 
+    /* Label tahun pendek tetap mengisi lebar panel submenu. */
+    section[data-testid="stSidebar"] .st-key-nav-motion-archive {
+        width: 100% !important;
+        grid-template-columns: minmax(0, 1fr) !important;
+        min-width: 0 !important;
+    }
+    section[data-testid="stSidebar"] .st-key-nav-motion-archive > * {
+        width: 100% !important;
+        min-width: 0 !important;
+    }
+    section[data-testid="stSidebar"] .st-key-nav-motion-archive [data-testid="stLayoutWrapper"] {
+        width: 100% !important;
+        min-width: 0 !important;
+    }
+
     /* Panel submenu lama dipertahankan. */
-    section[data-testid="stSidebar"] :is(.st-key-nav-sub-data, .st-key-nav-sub-network) {
+    section[data-testid="stSidebar"] :is(.st-key-nav-sub-data, .st-key-nav-sub-network, .st-key-nav-sub-archive) {
         background: #f8fafc;
         border: 0;
         border-left: 2px solid #dbe5f2;
@@ -912,7 +962,7 @@ st.markdown(
         padding: 4px 5px 4px 7px;
         gap: 2px !important;
     }
-    section[data-testid="stSidebar"] :is(.st-key-nav-sub-data, .st-key-nav-sub-network) .stButton button {
+    section[data-testid="stSidebar"] :is(.st-key-nav-sub-data, .st-key-nav-sub-network, .st-key-nav-sub-archive) .stButton button {
         min-height: 35px !important;
         width: 100% !important;
         display: flex !important;
@@ -929,18 +979,18 @@ st.markdown(
         box-shadow: none !important;
         transition: none !important;
     }
-    section[data-testid="stSidebar"] :is(.st-key-nav-sub-data, .st-key-nav-sub-network) .stButton button:hover {
+    section[data-testid="stSidebar"] :is(.st-key-nav-sub-data, .st-key-nav-sub-network, .st-key-nav-sub-archive) .stButton button:hover {
         background: #edf3ff !important;
         color: #1d4ed8 !important;
         transform: none !important;
     }
-    section[data-testid="stSidebar"] :is(.st-key-nav-sub-data, .st-key-nav-sub-network) .stButton button[kind="primary"] {
+    section[data-testid="stSidebar"] :is(.st-key-nav-sub-data, .st-key-nav-sub-network, .st-key-nav-sub-archive) .stButton button[kind="primary"] {
         background: #e8f0ff !important;
         color: #1d4ed8 !important;
         font-weight: 700 !important;
         box-shadow: inset 2px 0 0 #1d4ed8 !important;
     }
-    section[data-testid="stSidebar"] :is(.st-key-nav-sub-data, .st-key-nav-sub-network) .stButton button p {
+    section[data-testid="stSidebar"] :is(.st-key-nav-sub-data, .st-key-nav-sub-network, .st-key-nav-sub-archive) .stButton button p {
         width: 100% !important;
         text-align: left !important;
         margin: 0 !important;
@@ -981,19 +1031,19 @@ st.markdown(
     }
 
     /* Streamlit membungkus isi tombol dengan flex yang default-nya center. */
-    section[data-testid="stSidebar"] :is(.st-key-nav-main-data,.st-key-nav-main-network,.st-key-nav-sub-data,.st-key-nav-sub-network) .stButton button > div,
-    section[data-testid="stSidebar"] :is(.st-key-nav-main-data,.st-key-nav-main-network,.st-key-nav-sub-data,.st-key-nav-sub-network) .stButton button > div > span {
+    section[data-testid="stSidebar"] :is(.st-key-nav-main-data,.st-key-nav-main-network,.st-key-nav-main-archive,.st-key-nav-sub-data,.st-key-nav-sub-network,.st-key-nav-sub-archive) .stButton button > div,
+    section[data-testid="stSidebar"] :is(.st-key-nav-main-data,.st-key-nav-main-network,.st-key-nav-main-archive,.st-key-nav-sub-data,.st-key-nav-sub-network,.st-key-nav-sub-archive) .stButton button > div > span {
         width: 100% !important;
         min-width: 0 !important;
         justify-content: flex-start !important;
         margin: 0 !important;
     }
-    section[data-testid="stSidebar"] :is(.st-key-nav-main-data,.st-key-nav-main-network,.st-key-nav-sub-data,.st-key-nav-sub-network) .stButton button [data-testid="stMarkdownContainer"] {
+    section[data-testid="stSidebar"] :is(.st-key-nav-main-data,.st-key-nav-main-network,.st-key-nav-main-archive,.st-key-nav-sub-data,.st-key-nav-sub-network,.st-key-nav-sub-archive) .stButton button [data-testid="stMarkdownContainer"] {
         min-width: 0 !important;
         max-width: 100% !important;
     }
 
-    /* Rail 76px, semua tiga tombol 44px tepat di sumbu tengah yang sama.
+    /* Rail 76px, semua tombol 44px tepat di sumbu tengah yang sama.
        Jangan pakai emoji pseudo dengan padding berbeda di setiap tombol. */
     section[data-testid="stSidebar"] .st-key-dm-rail > * {
         width: 44px !important;
@@ -1032,7 +1082,8 @@ st.markdown(
         border-color: #bfdbfe !important;
     }
     section[data-testid="stSidebar"]:has(.dm-active-data) .st-key-dm_rail_data button,
-    section[data-testid="stSidebar"]:has(.dm-active-network) .st-key-dm_rail_network button {
+    section[data-testid="stSidebar"]:has(.dm-active-network) .st-key-dm_rail_network button,
+    section[data-testid="stSidebar"]:has(.dm-active-archive) .st-key-dm_rail_archive button {
         background: #e8f0ff !important;
         border-color: #dbeafe !important;
         box-shadow: inset 2px 0 0 #2563eb !important;
@@ -1078,7 +1129,7 @@ st.markdown(
     }
     @media (prefers-reduced-motion: reduce) {
         section[data-testid="stSidebar"],
-        section[data-testid="stSidebar"] :is(.st-key-dm-rail,.st-key-dm-expanded-panel,.st-key-nav-motion-data,.st-key-nav-motion-network) {
+        section[data-testid="stSidebar"] :is(.st-key-dm-rail,.st-key-dm-expanded-panel,.st-key-nav-motion-data,.st-key-nav-motion-network,.st-key-nav-motion-archive) {
             transition: none !important;
         }
     }
@@ -1088,15 +1139,150 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
+# =========================================================
+# ACTIVITY LOG ARCHIVE - DAFTAR TAUTAN PERSISTEN
+# =========================================================
+
+ACTIVITY_ARCHIVE_GROUP = "Activity Log Archive"
+ACTIVITY_ARCHIVE_PATH = "data/activity_log_archive.json"
+ACTIVITY_PERIODS = ("Januari – Maret", "April – Juni", "Juli – September", "Oktober – Desember")
+
+
+def empty_activity_periods():
+    return [{"label": label, "url": ""} for label in ACTIVITY_PERIODS]
+
+
+def default_activity_archive():
+    # Contoh tahun awal; tahun berikutnya ditambahkan melalui pengaturan admin.
+    return {str(year): empty_activity_periods() for year in range(2023, 2027)}
+
+
+def valid_activity_sheet_url(value):
+    if not value:
+        return True  # Periode tanpa tautan boleh disimpan.
+    if len(value) > 2000 or any(ch.isspace() or ord(ch) < 32 for ch in value):
+        return False
+    try:
+        parsed = urlsplit(value)
+        return (
+            parsed.scheme == "https"
+            and parsed.netloc.lower() == "docs.google.com"
+            and bool(re.match(r"^/spreadsheets/(?:u/\d+/)?d/[A-Za-z0-9_-]+(?:/|$)", parsed.path))
+        )
+    except ValueError:
+        return False
+
+
+def normalize_activity_archive(data):
+    """Tolak format invalid agar konfigurasi lama tidak tertimpa tanpa sengaja."""
+    if not isinstance(data, dict) or data.get("version") != 1:
+        raise ValueError("Format arsip tidak dikenali.")
+    years = data.get("years")
+    if not isinstance(years, dict) or not years or len(years) > 78:
+        raise ValueError("Tahun arsip tidak valid.")
+    clean = {}
+    for year, periods in years.items():
+        if not isinstance(year, str) or not re.fullmatch(r"\d{4}", year) or not (2023 <= int(year) <= 2100):
+            raise ValueError("Tahun arsip tidak valid.")
+        if not isinstance(periods, list) or len(periods) > 4:
+            raise ValueError("Maksimal empat periode per tahun.")
+        target = empty_activity_periods()
+        for index, period in enumerate(periods):
+            if not isinstance(period, dict) or not isinstance(period.get("label"), str) or not isinstance(period.get("url"), str):
+                raise ValueError("Format periode tidak valid.")
+            label = period["label"].strip()
+            url = period["url"].strip()
+            if not label or len(label) > 100 or not valid_activity_sheet_url(url):
+                raise ValueError("Nama periode atau tautan Google Sheets tidak valid.")
+            target[index] = {"label": label, "url": url}
+        clean[year] = target
+    return clean
+
+
+def activity_archive_config():
+    try:
+        values = tuple(str(st.secrets[key]).strip() for key in ("GITHUB_TOKEN", "GITHUB_REPO", "GITHUB_BRANCH"))
+        return values if all(values) else None
+    except Exception:
+        return None
+
+
+def activity_archive_headers(token):
+    return {
+        "Authorization": f"Bearer {token}",
+        "Accept": "application/vnd.github+json",
+        "X-GitHub-Api-Version": "2022-11-28",
+    }
+
+
+@st.cache_data(ttl=120, show_spinner=False)
+def load_activity_archive(token, repo, branch):
+    endpoint = f"https://api.github.com/repos/{repo}/contents/{ACTIVITY_ARCHIVE_PATH}"
+    try:
+        response = requests.get(endpoint, headers=activity_archive_headers(token), params={"ref": branch}, timeout=(3, 5))
+        if response.status_code == 404:
+            # Arsip belum dibuat; baru ditulis ketika admin menyimpan.
+            return default_activity_archive(), None, ""
+        response.raise_for_status()
+        payload = response.json()
+        sha = payload.get("sha")
+        if not sha or not isinstance(sha, str):
+            raise ValueError("Versi arsip tidak tersedia.")
+        data = json.loads(base64.b64decode(payload["content"]).decode("utf-8"))
+        return normalize_activity_archive(data), sha, ""
+    except (requests.RequestException, ValueError, KeyError, TypeError):
+        # Tidak mengirim token, isi respons GitHub, atau detail teknis ke browser.
+        return None, None, "Arsip belum dapat dimuat. Periksa koneksi dan konfigurasi GitHub, lalu coba muat ulang."
+
+
+def save_activity_archive(years, expected_sha, token, repo, branch):
+    """GitHub Contents API memakai SHA untuk menolak penimpaan versi berbeda."""
+    document = {"version": 1, "years": normalize_activity_archive({"version": 1, "years": years})}
+    encoded = base64.b64encode(json.dumps(document, ensure_ascii=False, indent=2).encode("utf-8")).decode("ascii")
+    endpoint = f"https://api.github.com/repos/{repo}/contents/{ACTIVITY_ARCHIVE_PATH}"
+    payload = {
+        "message": "Update Activity Log Archive",
+        "content": encoded,
+        "branch": branch,
+    }
+    if expected_sha:
+        payload["sha"] = expected_sha
+    response = requests.put(endpoint, headers=activity_archive_headers(token), json=payload, timeout=(3, 20))
+    response.raise_for_status()
+    load_activity_archive.clear()
+
+
+activity_config = activity_archive_config()
+if activity_config:
+    activity_data, activity_sha, activity_error = load_activity_archive(*activity_config)
+else:
+    activity_data, activity_sha = None, None
+    activity_error = "Konfigurasi GITHUB_TOKEN, GITHUB_REPO, dan GITHUB_BRANCH belum tersedia di Streamlit Secrets."
+
+if activity_data is not None:
+    st.session_state["activity_archive_last_good"] = activity_data
+else:
+    # Pertahankan daftar tahun dari pemuatan yang berhasil saat koneksi bermasalah.
+    activity_data = st.session_state.get("activity_archive_last_good", default_activity_archive())
+
+activity_years = sorted(activity_data, key=int)
+if st.session_state.get("halaman_navigasi") in (" Peninjauan Migrasi ONU", "Peninjauan Migrasi ONU"):
+    # Pertahankan nama yang dipilih pengguna; ID internal tetap milik halaman pencarian.
+    st.session_state["halaman_navigasi"] = "Migrasi ONU"
+current_nav = st.session_state.get("halaman_navigasi", "Migrasi ONU")
+if re.fullmatch(r"\d{4}", str(current_nav)) and current_nav not in activity_years:
+    st.session_state["halaman_navigasi"] = activity_years[-1]
+
 # Header kiri: identitas DM. Header kanan: grup/menu halaman aktif.
 # Nilai berasal dari session state navigasi yang sudah ada; tidak ada link,
 # tombol edit, menu pengaturan, atau data teknis repository.
 halaman_header = st.session_state.get("halaman_navigasi", "Migrasi ONU")
 kelompok_header = (
-    "Migrasi ONU"
-    if halaman_header in ("Migrasi ONU", "Data Migrasi Onu")
+    ACTIVITY_ARCHIVE_GROUP if halaman_header in activity_years
+    else "Migrasi ONU" if halaman_header in ("Migrasi ONU", "Data Migrasi Onu")
     else "Network Operations"
 )
+halaman_header_label = "Peninjauan Migrasi ONU" if halaman_header == "Migrasi ONU" else halaman_header
 st.markdown(
     '<div class="dm-topbar-brand">'
     + DM_BRAND_MARK.strip()
@@ -1111,7 +1297,7 @@ st.markdown(
       '</svg><span>Network &amp; Data Management Tools</span></div>'
       '<div class="dm-context-copy">'
     + f'<div class="dm-context-group">{html.escape(kelompok_header)}</div>'
-    + f'<div class="dm-context-page">{html.escape(str(halaman_header))}</div>'
+    + f'<div class="dm-context-page">{html.escape(str(halaman_header_label))}</div>'
       '</div></div>',
     unsafe_allow_html=True,
 )
@@ -1250,7 +1436,9 @@ halaman_network = [
 # Hanya satu kelompok menu yang dapat terbuka pada satu waktu.
 if "menu_terbuka" not in st.session_state:
     st.session_state["menu_terbuka"] = (
-        "Migrasi ONU"
+        ACTIVITY_ARCHIVE_GROUP
+        if st.session_state["halaman_navigasi"] in activity_years
+        else "Migrasi ONU"
         if st.session_state["halaman_navigasi"] in ["Migrasi ONU", "Data Migrasi Onu"]
         else "Network Management"
     )
@@ -1286,9 +1474,12 @@ with st.sidebar:
     kelas_menu = {
         "Migrasi ONU": "dm-menu-data-open",
         "Network Management": "dm-menu-network-open",
+        ACTIVITY_ARCHIVE_GROUP: "dm-menu-archive-open",
     }.get(st.session_state["menu_terbuka"], "dm-menu-none")
     kelas_aktif = (
-        "dm-active-network"
+        "dm-active-archive"
+        if st.session_state["halaman_navigasi"] in activity_years
+        else "dm-active-network"
         if st.session_state["halaman_navigasi"] in halaman_network
         else "dm-active-data"
     )
@@ -1331,7 +1522,7 @@ with st.sidebar:
                 with st.container(key="nav-sub-data"):
                     for label, nama_halaman, key in [
                         ("Data Migrasi Onu", "Data Migrasi Onu", "nav_kelola_migrasi"),
-                        ("Peninjauan Migrasi ONU", " Peninjauan Migrasi ONU", "nav_search_migrasi"),
+                        ("Peninjauan Migrasi ONU", "Migrasi ONU", "nav_search_migrasi"),
                     ]:
                         marker = "●" if st.session_state["halaman_navigasi"] == nama_halaman else "○"
                         st.button(
@@ -1365,6 +1556,28 @@ with st.sidebar:
                             args=(nama_halaman, "Network Management"),
                         )
 
+            with st.container(key="nav-main-archive"):
+                st.button(
+                    "🗂️  " + ACTIVITY_ARCHIVE_GROUP,
+                    key="toggle_activity_archive",
+                    use_container_width=True,
+                    on_click=toggle_kelompok_menu,
+                    args=(ACTIVITY_ARCHIVE_GROUP,),
+                )
+
+            with st.container(key="nav-motion-archive"):
+                with st.container(key="nav-sub-archive"):
+                    for year in activity_years:
+                        selected = st.session_state["halaman_navigasi"] == year
+                        st.button(
+                            f"{'●' if selected else '○'}  {year}",
+                            key=f"nav_archive_{year}",
+                            use_container_width=True,
+                            type="primary" if selected else "secondary",
+                            on_click=pilih_halaman_sidebar,
+                            args=(year, ACTIVITY_ARCHIVE_GROUP),
+                        )
+
         with st.container(key="dm-sidebar-divider"):
             st.markdown(
                 "<div style='height:1px;background:#e2e8f0;margin:13px 0 8px;'></div>",
@@ -1378,6 +1591,8 @@ with st.sidebar:
                   on_click=toggle_kelompok_menu, args=("Migrasi ONU",))
         st.button("🌐", key="dm_rail_network", use_container_width=True,
                   on_click=toggle_kelompok_menu, args=("Network Management",))
+        st.button("🗂️", key="dm_rail_archive", use_container_width=True,
+                  on_click=toggle_kelompok_menu, args=(ACTIVITY_ARCHIVE_GROUP,))
 
 # Collapse dan kelompok menu adalah perubahan visual lokal. Jangan tunggu rerun
 # Python untuk memulai animasi. Tombol halaman tetap memakai callback Streamlit.
@@ -1389,8 +1604,8 @@ with st.container(key="dm-sidebar-controller"):
         (() => {
             let w, d;
             try { w = window.parent; d = w.document; } catch (_) { return; }
-            if (w.__dmSidebarControllerV11) {
-                w.__dmSidebarControllerV11.sync();
+            if (w.__dmSidebarControllerV12) {
+                w.__dmSidebarControllerV12.sync();
                 return;
             }
             const state = { mode: null, group: null, frame: 0 };
@@ -1419,7 +1634,8 @@ with st.container(key="dm-sidebar-controller"):
                 if (state.mode === null) {
                     state.mode = marker.classList.contains('dm-sidebar-compact') ? 'compact' : 'expanded';
                     state.group = marker.classList.contains('dm-menu-data-open') ? 'data' :
-                        marker.classList.contains('dm-menu-network-open') ? 'network' : 'none';
+                        marker.classList.contains('dm-menu-network-open') ? 'network' :
+                        marker.classList.contains('dm-menu-archive-open') ? 'archive' : 'none';
                 }
                 if (watched !== s) {
                     widthObserver.disconnect();
@@ -1443,11 +1659,13 @@ with st.container(key="dm-sidebar-controller"):
                     ['.st-key-dm_rail_open button','Buka sidebar'],
                     ['.st-key-dm_rail_data button','Buka Migrasi ONU'],
                     ['.st-key-dm_rail_network button','Buka Network Management'],
+                    ['.st-key-dm_rail_archive button','Buka Activity Log Archive'],
                     ['.st-key-dm-sidebar-toggle button','Tutup sidebar']
                 ]) attr(s.querySelector(selector), 'aria-label', label);
                 for (const [selector, group] of [
                     ['.st-key-nav-main-data button','data'],
-                    ['.st-key-nav-main-network button','network']
+                    ['.st-key-nav-main-network button','network'],
+                    ['.st-key-nav-main-archive button','archive']
                 ]) attr(s.querySelector(selector), 'aria-expanded', String(state.group === group));
             }
             const schedule = () => {
@@ -1582,7 +1800,7 @@ with st.container(key="dm-sidebar-controller"):
                 const btn = e.target.closest && e.target.closest('button');
                 const s = btn && btn.closest('section[data-testid="stSidebar"]');
                 if (!s) return;
-                const leaf = btn.closest('.st-key-nav-sub-data, .st-key-nav-sub-network');
+                const leaf = btn.closest('.st-key-nav-sub-data, .st-key-nav-sub-network, .st-key-nav-sub-archive');
                 if (leaf) {
                     const label = btn.textContent.replace(/^[●○]\s*/, '').trim();
                     if (!btn.disabled) startNavigation(label);
@@ -1592,13 +1810,15 @@ with st.container(key="dm-sidebar-controller"):
                 const close = btn.closest('.st-key-dm-sidebar-toggle');
                 const railData = btn.closest('.st-key-dm_rail_data');
                 const railNetwork = btn.closest('.st-key-dm_rail_network');
+                const railArchive = btn.closest('.st-key-dm_rail_archive');
                 const data = btn.closest('.st-key-nav-main-data');
                 const network = btn.closest('.st-key-nav-main-network');
-                if (!(railOpen || close || railData || railNetwork || data || network)) return;
+                const archive = btn.closest('.st-key-nav-main-archive');
+                if (!(railOpen || close || railData || railNetwork || railArchive || data || network || archive)) return;
                 e.preventDefault();
                 e.stopImmediatePropagation();
                 sync();
-                if (railOpen || close || railData || railNetwork) {
+                if (railOpen || close || railData || railNetwork || railArchive) {
                     // Mode sidebar berubah tanpa mengubah tinggi submenu.
                     // Jika ikon rail memilih grup lain, pasang grup baru sebelum
                     // panel mulai tampak dan matikan accordion untuk satu frame.
@@ -1606,6 +1826,7 @@ with st.container(key="dm-sidebar-controller"):
                     state.mode = close ? 'compact' : 'expanded';
                     if (railData) state.group = 'data';
                     if (railNetwork) state.group = 'network';
+                    if (railArchive) state.group = 'archive';
                     sync();
                     w.requestAnimationFrame(() => w.requestAnimationFrame(() => {
                         s.removeAttribute('data-dm-suspend-accordion');
@@ -1617,11 +1838,12 @@ with st.container(key="dm-sidebar-controller"):
                             '.st-key-dm_rail_open button' :
                             railData ? '.st-key-nav-main-data button' :
                             railNetwork ? '.st-key-nav-main-network button' :
+                            railArchive ? '.st-key-nav-main-archive button' :
                             '.st-key-dm-sidebar-toggle button');
                         if (target) w.setTimeout(() => target.focus({preventScroll:true}), 180);
                     }
                 } else {
-                    const group = data ? 'data' : 'network';
+                    const group = data ? 'data' : network ? 'network' : 'archive';
                     state.group = state.group === group ? 'none' : group;
                     sync();
                 }
@@ -1642,7 +1864,7 @@ with st.container(key="dm-sidebar-controller"):
             w.addEventListener('pointercancel', stopResize, true);
             w.addEventListener('blur', stopResize);
             new w.MutationObserver(schedule).observe(d.body, {childList:true, subtree:true});
-            w.__dmSidebarControllerV11 = { sync };
+            w.__dmSidebarControllerV12 = { sync };
             sync();
         })();
         </script>
@@ -1660,8 +1882,15 @@ halaman = st.session_state["halaman_navigasi"]
 # HEADER HALAMAN
 # =========================================================
 
-if halaman == "Migrasi ONU":
-    page_title = "Migrasi ONU"
+if halaman in activity_years:
+    page_title = f"Arsip Laporan Aktivitas {halaman}"
+    page_description = "Akses laporan harian tim berdasarkan periode pada tahun yang dipilih."
+    section_title = "1. Daftar Laporan Aktivitas"
+    upload_label = ""
+    output_prefix = "Activity_Log"
+    point_type_label = "Laporan Aktivitas"
+elif halaman == "Migrasi ONU":
+    page_title = "Peninjauan Migrasi ONU"
     page_description = (
         "Cari perpindahan ONU CST berdasarkan OLT Existing, Slot Existing, "
         "dan Port Existing."
@@ -1939,7 +2168,142 @@ def make_balloon_description(point_name, status, lat, lon, header_color, row, co
 # Generator Jalur Customer–ODP
 # =========================================================
 
-if halaman == "Migrasi ONU":
+if halaman in activity_years:
+    if activity_error:
+        st.warning(activity_error)
+        if st.button("Muat ulang arsip", key="activity_archive_reload"):
+            load_activity_archive.clear()
+            st.rerun()
+
+    if st.session_state.pop("activity_archive_saved", False):
+        st.success("Pengaturan arsip berhasil disimpan.")
+
+    with st.container(key="activity-archive-list"):
+        for index, period in enumerate(activity_data[halaman], start=1):
+            with st.container(border=True, key=f"activity-period-{index}"):
+                col_label, col_link = st.columns([3, 1.35], gap="medium")
+                with col_label:
+                    st.markdown(
+                        f'<div class="activity-period">{index}. {html.escape(period["label"])}</div>'
+                        f'<div class="activity-period-sub">{"Google Sheets" if period["url"] else "Laporan belum tersedia"}</div>',
+                        unsafe_allow_html=True,
+                    )
+                with col_link:
+                    if period["url"]:
+                        st.link_button("Buka Google Sheets ↗", period["url"], key=f"activity_link_{halaman}_{index}", use_container_width=True)
+                    else:
+                        st.button("Belum tersedia", disabled=True, key=f"activity_unavailable_{halaman}_{index}", use_container_width=True)
+
+    # Tombol pengaturan tersedia pada setiap tahun, bukan submenu tambahan.
+    # Login dan semua proses penulisan diperiksa di sisi server.
+    try:
+        archive_password = str(st.secrets.get("ACTIVITY_LOG_ADMIN_PASSWORD", "") or st.secrets.get("MIGRASI_ADMIN_PASSWORD", ""))
+    except Exception:
+        archive_password = ""
+    archive_verifier = hmac.digest(archive_password.encode("utf-8"), b"activity-archive-admin", "sha256").hex() if archive_password else ""
+    archive_verified = bool(
+        archive_verifier and hmac.compare_digest(
+            str(st.session_state.get("activity_admin_verified", "")), archive_verifier
+        )
+    )
+    if not archive_verified:
+        st.session_state.pop("activity_admin_verified", None)
+    with st.expander("⚙️  Pengaturan Arsip (Admin)", expanded=archive_verified):
+        if not archive_password:
+            st.info("Atur ACTIVITY_LOG_ADMIN_PASSWORD atau gunakan MIGRASI_ADMIN_PASSWORD di Streamlit Secrets untuk mengaktifkan pengaturan.")
+        elif not archive_verified:
+            with st.form("activity_admin_login", clear_on_submit=True):
+                archive_entered_password = st.text_input("Password Admin", type="password", key="activity_admin_password")
+                archive_login = st.form_submit_button("Verifikasi", type="primary", use_container_width=True)
+            if archive_login:
+                if hmac.compare_digest(archive_entered_password.encode("utf-8"), archive_password.encode("utf-8")):
+                    st.session_state["activity_admin_verified"] = archive_verifier
+                    st.rerun()
+                else:
+                    st.error("Password admin tidak sesuai.")
+        else:
+            status_col, logout_col = st.columns([3, 1])
+            status_col.caption("Akses admin terverifikasi")
+            if logout_col.button("Keluar", key="activity_admin_logout", use_container_width=True):
+                st.session_state.pop("activity_admin_verified", None)
+                st.rerun()
+
+            if activity_error or not activity_config:
+                st.warning("Pengaturan tidak dapat disimpan sebelum arsip berhasil dimuat.")
+            else:
+                render_section_card("2. Kelola Tahun dan Tautan", compact=True)
+                st.caption("Tautan disimpan di repository GitHub yang digunakan aplikasi. Pastikan pengaturan berbagi Google Sheets hanya mengizinkan anggota tim yang berhak.")
+                admin_options = activity_years + ["Tambah tahun baru"]
+                edit_choice = st.selectbox("Pilih tahun yang ingin diatur", admin_options, index=activity_years.index(halaman), key=f"activity_edit_choice_{halaman}")
+                adding = edit_choice == "Tambah tahun baru"
+                periods_to_edit = empty_activity_periods() if adding else activity_data[edit_choice]
+                revision = activity_sha or "initial"
+                form_suffix = f"{edit_choice}_{revision}"
+
+                with st.form("activity_archive_form_" + form_suffix):
+                    if adding:
+                        candidate = int(st.number_input("Tahun baru", min_value=2023, max_value=2100, value=min(2100, int(activity_years[-1]) + 1), step=1))
+                        edit_year = str(candidate)
+                    else:
+                        edit_year = edit_choice
+
+                    new_periods = []
+                    for i, period in enumerate(periods_to_edit):
+                        name_col, link_col = st.columns([1, 2])
+                        label_value = name_col.text_input(f"Nama periode {i+1}", value=period["label"], max_chars=100, key=f"activity_label_{form_suffix}_{i}")
+                        url_value = link_col.text_input(f"Tautan Google Sheets {i+1}", value=period["url"], placeholder="https://docs.google.com/spreadsheets/d/...", max_chars=2000, key=f"activity_url_{form_suffix}_{i}")
+                        new_periods.append({"label": label_value.strip(), "url": url_value.strip()})
+
+                    submit_archive = st.form_submit_button("Simpan Pengaturan", type="primary", use_container_width=True)
+
+                def commit_archive(proposed, selected_year):
+                    # Diperiksa ulang di server sebelum ada operasi tulis.
+                    if not archive_verified or not activity_config or activity_error:
+                        st.error("Akses admin diperlukan.")
+                        return
+                    try:
+                        save_activity_archive(proposed, activity_sha, *activity_config)
+                        st.session_state["activity_archive_saved"] = True
+                        st.session_state["halaman_navigasi"] = selected_year
+                        st.session_state["menu_terbuka"] = ACTIVITY_ARCHIVE_GROUP
+                        st.rerun()
+                    except requests.HTTPError as exc:
+                        status = exc.response.status_code if exc.response is not None else None
+                        if status in (409, 422):
+                            load_activity_archive.clear()
+                            st.error("Versi arsip berubah atau penyimpanan ditolak. Muat ulang sebelum menyimpan kembali.")
+                        else:
+                            st.error("GitHub menolak penyimpanan arsip. Periksa izin token dan repository.")
+                    except (requests.RequestException, ValueError):
+                        st.error("Pengaturan belum dapat disimpan. Periksa data dan koneksi, lalu coba lagi.")
+
+                if submit_archive:
+                    if adding and edit_year in activity_data:
+                        st.error("Tahun tersebut sudah ada. Pilih tahun yang tersedia untuk mengubahnya.")
+                    elif any(not period["label"] or not valid_activity_sheet_url(period["url"]) for period in new_periods):
+                        st.error("Isi nama tiap periode dan gunakan tautan HTTPS Google Sheets yang valid. Tautan kosong diperbolehkan.")
+                    else:
+                        updated = dict(activity_data)
+                        updated[edit_year] = new_periods
+                        commit_archive(updated, edit_year)
+
+                if not adding:
+                    if len(activity_years) > 1:
+                        with st.form("activity_remove_" + form_suffix):
+                            confirm_remove = st.checkbox(f"Konfirmasi hapus tahun {edit_choice} beserta seluruh tautannya dari arsip.")
+                            remove = st.form_submit_button("Hapus Tahun", use_container_width=True)
+                        if remove:
+                            if not confirm_remove:
+                                st.warning("Centang konfirmasi sebelum menghapus.")
+                            else:
+                                updated = dict(activity_data)
+                                updated.pop(edit_choice)
+                                next_year = halaman if halaman in updated else sorted(updated, key=int)[-1]
+                                commit_archive(updated, next_year)
+                    else:
+                        st.caption("Minimal satu tahun harus tetap tersedia agar pengaturan arsip dapat diakses.")
+
+elif halaman == "Migrasi ONU":
     try:
         token, repo, branch = github_migration_config()
         with st.spinner("Memuat data migrasi ONU..."):
