@@ -286,6 +286,46 @@ st.markdown(
         font-size: 13px;
     }
 
+    /* Sidebar: menu utama dan submenu bertingkat */
+    section[data-testid="stSidebar"] {
+        background: #ffffff;
+        border-right: 1px solid #e2e8f0;
+    }
+    section[data-testid="stSidebar"] [data-testid="stExpander"] {
+        border: 1px solid #e2e8f0;
+        border-radius: 10px;
+        margin: 8px 0;
+        background: #ffffff;
+    }
+    section[data-testid="stSidebar"] [data-testid="stExpander"] summary {
+        font-weight: 700;
+        color: #14213d;
+        padding: 10px 12px;
+    }
+    section[data-testid="stSidebar"] .stButton > button {
+        min-height: 38px;
+        text-align: left;
+        justify-content: flex-start;
+        border-radius: 8px;
+        border: 1px solid transparent;
+        background: transparent;
+        color: #334155;
+        padding: 7px 12px;
+        font-weight: 500;
+    }
+    section[data-testid="stSidebar"] .stButton > button:hover {
+        background: #eff6ff;
+        border-color: #bfdbfe;
+        color: #1d4ed8;
+    }
+    section[data-testid="stSidebar"] .stButton > button[kind="primary"] {
+        background: #eaf1ff;
+        color: #1d4ed8;
+        border: 1px solid #bfdbfe;
+        font-weight: 700;
+        box-shadow: none;
+    }
+
     </style>
     """,
     unsafe_allow_html=True,
@@ -346,9 +386,11 @@ def normalize_migration_dataframe(dataframe):
 
 
 def github_migration_config():
-    token = st.secrets["GITHUB_TOKEN"]
-    repo = st.secrets["GITHUB_REPO"]
-    branch = st.secrets["GITHUB_BRANCH"]
+    token = str(st.secrets["GITHUB_TOKEN"]).strip()
+    repo = str(st.secrets["GITHUB_REPO"]).strip()
+    branch = str(st.secrets["GITHUB_BRANCH"]).strip()
+    if not token or not repo or not branch:
+        raise ValueError("GITHUB_TOKEN, GITHUB_REPO, dan GITHUB_BRANCH tidak boleh kosong.")
     return token, repo, branch
 
 
@@ -410,52 +452,57 @@ def save_migration_data_to_github(file_bytes, token, repo, branch):
 # SIDEBAR NAVIGASI
 # =========================================================
 
+if "halaman_navigasi" not in st.session_state:
+    st.session_state["halaman_navigasi"] = "Search Migrasi ONU"
+
 with st.sidebar:
     st.markdown(
         """
-        <div style="text-align:center; padding: 8px 0 12px;">
-            <h2 style="margin-bottom:2px;">📍 DISTRICT MANAGEMENT</h2>
-            <div style="font-size:14px; color:#64748B;">
-                Network & Data Management Tools
+        <div style="padding:10px 8px 18px;">
+            <div style="font-size:20px;font-weight:800;color:#14213d;letter-spacing:-.4px;">
+                📍 DISTRICT MANAGEMENT
+            </div>
+            <div style="font-size:12px;color:#64748b;margin-top:5px;">
+                Network &amp; Data Management Tools
             </div>
         </div>
         """,
         unsafe_allow_html=True,
     )
-    st.markdown("---")
+    st.markdown("<div style='height:1px;background:#e2e8f0;margin:0 0 14px;'></div>", unsafe_allow_html=True)
     st.caption("MENU UTAMA")
 
-    menu_utama = st.radio(
-        "Menu Utama",
-        ["Data Searching", "Network Management"],
-        key="menu_utama",
-        label_visibility="collapsed",
-    )
+    halaman_sekarang = st.session_state["halaman_navigasi"]
+    with st.expander("🔎  Data Searching", expanded=halaman_sekarang in ["Search Migrasi ONU", "Kelola Data Migrasi ONU"]):
+        if st.button("⌕  Search Migrasi ONU", key="nav_search_migrasi", use_container_width=True,
+                     type="primary" if halaman_sekarang == "Search Migrasi ONU" else "secondary"):
+            st.session_state["halaman_navigasi"] = "Search Migrasi ONU"
+            st.rerun()
+        if st.button("▤  Kelola Data Migrasi ONU", key="nav_kelola_migrasi", use_container_width=True,
+                     type="primary" if halaman_sekarang == "Kelola Data Migrasi ONU" else "secondary"):
+            st.session_state["halaman_navigasi"] = "Kelola Data Migrasi ONU"
+            st.rerun()
 
-    if menu_utama == "Data Searching":
-        st.caption("DATA SEARCHING")
-        halaman = st.radio(
-            "Data Searching",
-            ["Search Migrasi ONU", "Kelola Data Migrasi ONU"],
-            key="submenu_searching",
-            label_visibility="collapsed",
-        )
-    else:
-        st.caption("NETWORK MANAGEMENT")
-        halaman = st.radio(
-            "Network Management",
-            [
-                "Filter Data ODP & Customer",
-                "Konversi Data ODP",
-                "Konversi Data Customer",
-                "Generator Jalur Customer–ODP",
-            ],
-            key="submenu_network",
-            label_visibility="collapsed",
-        )
+    halaman_network = [
+        "Filter Data ODP & Customer",
+        "Konversi Data ODP",
+        "Konversi Data Customer",
+        "Generator Jalur Customer–ODP",
+    ]
+    with st.expander("🌐  Network Management", expanded=halaman_sekarang in halaman_network):
+        for index, nama_halaman in enumerate(halaman_network):
+            if st.button(
+                nama_halaman,
+                key=f"nav_network_{index}",
+                use_container_width=True,
+                type="primary" if halaman_sekarang == nama_halaman else "secondary",
+            ):
+                st.session_state["halaman_navigasi"] = nama_halaman
+                st.rerun()
 
-    st.markdown("---")
+    st.markdown("<div style='height:1px;background:#e2e8f0;margin:14px 0 8px;'></div>", unsafe_allow_html=True)
 
+halaman = st.session_state["halaman_navigasi"]
 
 
 # =========================================================
@@ -880,72 +927,111 @@ elif halaman == "Kelola Data Migrasi ONU":
         "Halaman ini khusus admin. Atur MIGRASI_ADMIN_PASSWORD di Streamlit Secrets "
         "sebelum fitur pembaruan digunakan."
     )
-    admin_password = st.text_input(
-        "Password Admin",
-        type="password",
-        key="migration_admin_password",
-    )
     try:
-        configured_password = st.secrets["MIGRASI_ADMIN_PASSWORD"]
+        configured_password = str(st.secrets["MIGRASI_ADMIN_PASSWORD"])
     except Exception:
         configured_password = ""
 
     if not configured_password:
         st.error("MIGRASI_ADMIN_PASSWORD belum diatur di Streamlit Secrets.")
-    elif admin_password != configured_password:
-        st.info("Masukkan password admin untuk membuka pengelolaan data.")
     else:
-        st.success("Akses admin terverifikasi.")
-        migration_upload = st.file_uploader(
-            "Unggah Excel Migrasi ONU terbaru",
-            type=["xlsx"],
-            key="migration_admin_upload",
-        )
-
-        if migration_upload is not None:
-            try:
-                uploaded_bytes = migration_upload.getvalue()
-                preview_df = normalize_migration_dataframe(
-                    pd.read_excel(io.BytesIO(uploaded_bytes))
+        if not st.session_state.get("migration_admin_verified", False):
+            with st.form("migration_admin_login_form", clear_on_submit=False):
+                admin_password = st.text_input(
+                    "Password Admin",
+                    type="password",
+                    key="migration_admin_password",
+                    placeholder="Masukkan password admin",
                 )
-                olt_count = preview_df["OLT EXISTING"].nunique()
-                st.success(
-                    f"File valid: {len(preview_df):,} baris data dan "
-                    f"{olt_count} OLT Existing."
-                )
-                st.dataframe(
-                    preview_df.head(10),
-                    use_container_width=True,
-                    hide_index=True,
-                )
-
-                if st.button(
-                    "☁️ Simpan dan Perbarui Data Migrasi",
+                login_submitted = st.form_submit_button(
+                    "🔐 Masuk / Verifikasi Password",
                     type="primary",
                     use_container_width=True,
-                    key="save_migration_to_github",
-                ):
-                    try:
-                        token, repo, branch = github_migration_config()
-                        with st.spinner("Menyimpan data migrasi ke GitHub..."):
-                            save_migration_data_to_github(
-                                uploaded_bytes, token, repo, branch
+                )
+            if login_submitted:
+                if admin_password == configured_password:
+                    st.session_state["migration_admin_verified"] = True
+                    st.success("Password benar. Akses admin berhasil dibuka.")
+                    st.rerun()
+                else:
+                    st.error("Password admin tidak sesuai. Silakan coba lagi.")
+
+        if st.session_state.get("migration_admin_verified", False):
+            st.success("Akses admin terverifikasi.")
+            if st.button("Keluar dari Mode Admin", key="migration_admin_logout"):
+                st.session_state["migration_admin_verified"] = False
+                st.session_state.pop("migration_admin_password", None)
+                st.rerun()
+
+            migration_upload = st.file_uploader(
+                "Unggah Excel Migrasi ONU terbaru",
+                type=["xlsx"],
+                key="migration_admin_upload",
+            )
+
+            if migration_upload is not None:
+                try:
+                    uploaded_bytes = migration_upload.getvalue()
+                    preview_df = normalize_migration_dataframe(
+                        pd.read_excel(io.BytesIO(uploaded_bytes))
+                    )
+                    olt_count = preview_df["OLT EXISTING"].nunique()
+                    st.success(
+                        f"File valid: {len(preview_df):,} baris data dan "
+                        f"{olt_count} OLT Existing."
+                    )
+                    st.dataframe(
+                        preview_df.head(10),
+                        use_container_width=True,
+                        hide_index=True,
+                    )
+
+                    if st.button(
+                        "☁️ Simpan dan Perbarui Data Migrasi",
+                        type="primary",
+                        use_container_width=True,
+                        key="save_migration_to_github",
+                    ):
+                        try:
+                            token, repo, branch = github_migration_config()
+                            with st.spinner("Menyimpan data migrasi ke GitHub..."):
+                                save_migration_data_to_github(
+                                    uploaded_bytes, token, repo, branch
+                                )
+                                load_migration_data_from_github.clear()
+                            st.success(
+                                "Data migrasi berhasil diperbarui. "
+                                "Seluruh pengguna akan menggunakan file terbaru."
                             )
-                            load_migration_data_from_github.clear()
-                        st.success(
-                            "Data migrasi berhasil diperbarui. "
-                            "Seluruh pengguna akan menggunakan file terbaru."
-                        )
-                        st.caption(
-                            f"Repository: {repo} | Branch: {branch} | "
-                            f"File: {MIGRASI_GITHUB_PATH}"
-                        )
-                    except KeyError as exc:
-                        st.error(f"Konfigurasi GitHub {exc} belum tersedia.")
-                    except requests.RequestException as exc:
-                        st.error(f"Gagal menyimpan file ke GitHub: {exc}")
-            except Exception as exc:
-                st.error(f"File tidak dapat diproses: {exc}")
+                            st.caption(
+                                f"Repository: {repo} | Branch: {branch} | "
+                                f"File: {MIGRASI_GITHUB_PATH}"
+                            )
+                        except KeyError as exc:
+                            st.error(f"Konfigurasi GitHub {exc} belum tersedia.")
+                        except requests.HTTPError as exc:
+                            response = getattr(exc, "response", None)
+                            if response is not None and response.status_code == 401:
+                                st.error(
+                                    "GitHub menolak autentikasi (401). Token di Streamlit Secrets "
+                                    "tidak valid, salah salin, sudah dicabut/kedaluwarsa, atau aplikasi "
+                                    "masih membaca token lama. Buat token baru, pastikan Resource owner "
+                                    "adalah dosadass, repository ODP_Master dipilih, lalu Repository "
+                                    "permissions → Contents = Read and write. Ganti GITHUB_TOKEN di "
+                                    "Streamlit Secrets, simpan, lalu restart aplikasi. Jangan kirim token ke chat."
+                                )
+                            elif response is not None and response.status_code in (403, 404):
+                                st.error(
+                                    f"GitHub menolak akses ({response.status_code}). Periksa apakah "
+                                    "token memiliki akses ke repository dosadass/ODP_Master dan izin "
+                                    f"Contents: Read and write. Detail: {exc}"
+                                )
+                            else:
+                                st.error(f"Gagal menyimpan file ke GitHub: {exc}")
+                        except requests.RequestException as exc:
+                            st.error(f"Gagal menyimpan file ke GitHub: {exc}")
+                except Exception as exc:
+                    st.error(f"File tidak dapat diproses: {exc}")
 
 
 elif halaman == "Filter Data ODP & Customer":
