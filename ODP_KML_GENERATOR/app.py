@@ -528,14 +528,36 @@ with st.sidebar:
         """
         <div class="brand-panel">
             <div class="brand-mark">
-                <svg viewBox="0 0 48 48" role="img" aria-label="District network logo">
-                    <path d="M24 7.5 39 16v16L24 40.5 9 32V16L24 7.5Z" fill="none" stroke="white" stroke-width="2.2" stroke-linejoin="round"/>
-                    <path d="M16 24h16M24 16v16M16 24l8-8 8 8-8 8-8-8Z" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-                    <circle cx="16" cy="24" r="3" fill="#bfdbfe" stroke="white" stroke-width="1.3"/>
-                    <circle cx="24" cy="16" r="3" fill="#bfdbfe" stroke="white" stroke-width="1.3"/>
-                    <circle cx="32" cy="24" r="3" fill="#bfdbfe" stroke="white" stroke-width="1.3"/>
-                    <circle cx="24" cy="32" r="3" fill="#bfdbfe" stroke="white" stroke-width="1.3"/>
-                </svg>
+                <svg viewBox="0 0 48 48" role="img" aria-label="District Management DM logo">
+                <!-- Monogram DM -->
+                <text
+                    x="24"
+                    y="30"
+                    text-anchor="middle"
+                    font-family="Arial, sans-serif"
+                    font-size="19"
+                    font-weight="800"
+                    letter-spacing="-1.8"
+                    fill="white"
+                >DM</text>
+            
+                <!-- Orbit / Gravity -->
+                <ellipse
+                    cx="24"
+                    cy="24"
+                    rx="22"
+                    ry="10"
+                    transform="rotate(-35 24 24)"
+                    fill="none"
+                    stroke="#3b82f6"
+                    stroke-width="2.8"
+                    stroke-linecap="round"
+                />
+            
+                <!-- Titik konektivitas -->
+                <circle cx="40" cy="10" r="2.5" fill="#60a5fa"/>
+                <circle cx="7" cy="34" r="2.2" fill="#93c5fd"/>
+            </svg>
             </div>
             <div class="brand-copy">
                 <div class="brand-kicker">NETWORK OPERATIONS</div>
