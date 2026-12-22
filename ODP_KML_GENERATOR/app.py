@@ -462,6 +462,14 @@ halaman_network = [
     "Generator Jalur Customer–ODP",
 ]
 
+# Hanya satu kelompok menu yang dapat terbuka pada satu waktu.
+if "menu_terbuka" not in st.session_state:
+    st.session_state["menu_terbuka"] = (
+        "Data Searching"
+        if st.session_state["halaman_navigasi"] in ["Search Migrasi ONU", "Kelola Data Migrasi ONU"]
+        else "Network Management"
+    )
+
 with st.sidebar:
     st.markdown(
         """
@@ -480,21 +488,42 @@ with st.sidebar:
         """
         <style>
         section[data-testid="stSidebar"] .stButton > button {
-            text-align: left !important;
+            width: 100% !important;
+            display: flex !important;
+            align-items: center !important;
             justify-content: flex-start !important;
-            padding-left: 12px !important;
+            text-align: left !important;
+            padding: 7px 12px !important;
             border-radius: 8px !important;
             min-height: 39px !important;
+        }
+        section[data-testid="stSidebar"] .stButton > button > div {
+            width: 100% !important;
+            justify-content: flex-start !important;
+        }
+        section[data-testid="stSidebar"] .stButton > button p {
+            width: 100% !important;
+            text-align: left !important;
+            margin: 0 !important;
+        }
+        section[data-testid="stSidebar"] .nav-main-button button {
+            font-weight: 700 !important;
+            color: #14213d !important;
+            background: #f8fafc !important;
+            border: 1px solid #e2e8f0 !important;
+        }
+        section[data-testid="stSidebar"] .nav-sub-button button {
+            padding-left: 24px !important;
             font-weight: 500 !important;
-        }
-        section[data-testid="stSidebar"] [data-testid="stExpander"] {
-            border: 0 !important;
+            color: #334155 !important;
             background: transparent !important;
+            border: 1px solid transparent !important;
         }
-        section[data-testid="stSidebar"] [data-testid="stExpander"] summary {
-            padding: 9px 10px !important;
-            font-weight: 650 !important;
-            color: #172033 !important;
+        section[data-testid="stSidebar"] .nav-sub-button button[kind="primary"] {
+            background: #1d4ed8 !important;
+            color: #ffffff !important;
+            border-color: #1d4ed8 !important;
+            font-weight: 700 !important;
         }
         </style>
         """,
@@ -503,26 +532,51 @@ with st.sidebar:
     st.markdown("<div style='height:1px;background:#e2e8f0;margin:0 0 14px;'></div>", unsafe_allow_html=True)
     st.caption("MENU UTAMA")
 
-    halaman_sekarang = st.session_state["halaman_navigasi"]
-    with st.expander("Data Searching", expanded=halaman_sekarang in ["Search Migrasi ONU", "Kelola Data Migrasi ONU"]):
-        for label, nama_halaman, key in [
-            ("Search Migrasi ONU", "Search Migrasi ONU", "nav_search_migrasi"),
-            ("Kelola Data Migrasi ONU", "Kelola Data Migrasi ONU", "nav_kelola_migrasi"),
-        ]:
-            marker = "●" if halaman_sekarang == nama_halaman else "○"
-            if st.button(f"{marker}  {label}", key=key, use_container_width=True,
-                         type="primary" if halaman_sekarang == nama_halaman else "secondary"):
-                st.session_state["halaman_navigasi"] = nama_halaman
-                st.rerun()
+    # Menu utama: klik kelompok lain akan menutup kelompok yang sebelumnya terbuka.
+    with st.container():
+        st.markdown('<div class="nav-main-button">', unsafe_allow_html=True)
+        if st.button("📂  Data Searching", key="toggle_data_searching", use_container_width=True):
+            st.session_state["menu_terbuka"] = (
+                "" if st.session_state["menu_terbuka"] == "Data Searching" else "Data Searching"
+            )
+            st.rerun()
+        st.markdown('</div>', unsafe_allow_html=True)
 
-    with st.expander("Network Management", expanded=halaman_sekarang in halaman_network):
+    if st.session_state["menu_terbuka"] == "Data Searching":
+        # Kelola data adalah langkah awal sebelum pencarian data migrasi.
+        for label, nama_halaman, key in [
+            ("Kelola Data Migrasi ONU", "Kelola Data Migrasi ONU", "nav_kelola_migrasi"),
+            ("Search Migrasi ONU", "Search Migrasi ONU", "nav_search_migrasi"),
+        ]:
+            marker = "●" if st.session_state["halaman_navigasi"] == nama_halaman else "○"
+            st.markdown('<div class="nav-sub-button">', unsafe_allow_html=True)
+            if st.button(f"{marker}  {label}", key=key, use_container_width=True,
+                         type="primary" if st.session_state["halaman_navigasi"] == nama_halaman else "secondary"):
+                st.session_state["halaman_navigasi"] = nama_halaman
+                st.session_state["menu_terbuka"] = "Data Searching"
+                st.rerun()
+            st.markdown('</div>', unsafe_allow_html=True)
+
+    with st.container():
+        st.markdown('<div class="nav-main-button">', unsafe_allow_html=True)
+        if st.button("🌐  Network Management", key="toggle_network_management", use_container_width=True):
+            st.session_state["menu_terbuka"] = (
+                "" if st.session_state["menu_terbuka"] == "Network Management" else "Network Management"
+            )
+            st.rerun()
+        st.markdown('</div>', unsafe_allow_html=True)
+
+    if st.session_state["menu_terbuka"] == "Network Management":
         for index, nama_halaman in enumerate(halaman_network):
-            marker = "●" if halaman_sekarang == nama_halaman else "○"
+            marker = "●" if st.session_state["halaman_navigasi"] == nama_halaman else "○"
+            st.markdown('<div class="nav-sub-button">', unsafe_allow_html=True)
             if st.button(f"{marker}  {nama_halaman}", key=f"nav_network_{index}",
                          use_container_width=True,
-                         type="primary" if halaman_sekarang == nama_halaman else "secondary"):
+                         type="primary" if st.session_state["halaman_navigasi"] == nama_halaman else "secondary"):
                 st.session_state["halaman_navigasi"] = nama_halaman
+                st.session_state["menu_terbuka"] = "Network Management"
                 st.rerun()
+            st.markdown('</div>', unsafe_allow_html=True)
 
     st.markdown("<div style='height:1px;background:#e2e8f0;margin:14px 0 8px;'></div>", unsafe_allow_html=True)
 
