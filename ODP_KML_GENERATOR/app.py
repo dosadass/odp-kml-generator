@@ -1090,7 +1090,7 @@ halaman_header = st.session_state.get("halaman_navigasi", "Migrasi ONU")
 kelompok_header = (
     "Migrasi ONU"
     if halaman_header in ("Migrasi ONU", "Data Migrasi Onu")
-    else "Network Management"
+    else "Network Operations"
 )
 st.markdown(
     '<div class="dm-topbar-brand">'
