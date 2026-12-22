@@ -24,6 +24,10 @@ st.set_page_config(
     initial_sidebar_state="expanded",
 )
 
+# Sembunyikan kontrol developer dari toolbar bawaan Streamlit.
+# Akses tulis repository sendiri tetap diatur oleh permission GitHub.
+st.set_option("client.toolbarMode", "minimal")
+
 TODAY = datetime.now().strftime("%d %b %Y")
 
 IDLE_ICON = "https://maps.google.com/mapfiles/kml/paddle/blu-blank.png"
@@ -86,6 +90,9 @@ st.markdown(
         --dm-rail-width: 76px;
     }
 
+    /* Pakai skema terang, termasuk native browser controls. Tema widget
+       dikonfigurasi melalui .streamlit/config.toml. */
+    html, body, .stApp { color-scheme: light !important; }
     .stApp { background: var(--canvas); color: var(--ink); }
     .block-container {
         padding-top: 6rem;
@@ -108,13 +115,21 @@ st.markdown(
         z-index: 999992 !important;
         border-bottom: 1px solid var(--line) !important;
     }
-    header[data-testid="stHeader"] > div {
-        background: #ffffff !important;
-    }
-    header[data-testid="stHeader"] [data-testid="stToolbar"] {
-        height: var(--dm-header-height) !important;
-        align-items: center !important;
-        top: 0 !important;
+    /* Header tetap putih; toolbar/action bawaan (GitHub, edit, deploy,
+       menu pengaturan/toggle tema) disembunyikan dari tampilan pengunjung.
+       Ini bukan pengganti izin akses repository GitHub. */
+    header[data-testid="stHeader"] > *,
+    header.stAppHeader > *,
+    [data-testid="stToolbar"],
+    [data-testid="stToolbarActions"],
+    [data-testid="stAppDeployButton"],
+    [data-testid="stMainMenuButton"],
+    [data-testid="stMainMenuPopover"],
+    .stAppToolbar,
+    #MainMenu {
+        display: none !important;
+        visibility: hidden !important;
+        pointer-events: none !important;
     }
     .dm-topbar-brand {
         position: fixed;
@@ -193,7 +208,8 @@ st.markdown(
         display: none !important;
     }
 
-    /* Semua perubahan layout navigasi berlangsung langsung, tanpa slide/fade. */
+    /* Rail/sidebar berubah lebar langsung; animasi hanya untuk panel
+       submenu saat pengguna sengaja membukanya atau menutupnya. */
     section[data-testid="stSidebar"] *,
     section[data-testid="stSidebar"] *::before,
     section[data-testid="stSidebar"] *::after {
@@ -554,21 +570,69 @@ st.markdown(
         justify-content: flex-start !important;
         margin: 0 !important;
     }
-    /* Submenu kini container tetap, bukan st.expander yang memiliki animasi.
-       Sembunyikan juga wrapper Streamlit agar tidak muncul baris kosong. */
-    section[data-testid="stSidebar"]:not(:has(.dm-menu-data-open)) .st-key-nav-sub-data,
-    section[data-testid="stSidebar"]:not(:has(.dm-menu-data-open)) [data-testid="stLayoutWrapper"]:has(> .st-key-nav-sub-data),
-    section[data-testid="stSidebar"]:not(:has(.dm-menu-network-open)) .st-key-nav-sub-network,
-    section[data-testid="stSidebar"]:not(:has(.dm-menu-network-open)) [data-testid="stLayoutWrapper"]:has(> .st-key-nav-sub-network),
-    section[data-testid="stSidebar"]:has(.dm-sidebar-compact) .st-key-nav-sub-data,
-    section[data-testid="stSidebar"]:has(.dm-sidebar-compact) [data-testid="stLayoutWrapper"]:has(> .st-key-nav-sub-data),
-    section[data-testid="stSidebar"]:has(.dm-sidebar-compact) .st-key-nav-sub-network,
-    section[data-testid="stSidebar"]:has(.dm-sidebar-compact) [data-testid="stLayoutWrapper"]:has(> .st-key-nav-sub-network),
+    /* Semua menu/submenu tetap terpasang. Wrapper grid 0fr -> 1fr
+       membuat tinggi submenu mengikuti isi asli, bukan max-height tebakan. */
+    section[data-testid="stSidebar"] .st-key-dm-nav-menu-list {
+        gap: 0 !important;
+    }
+    section[data-testid="stSidebar"] .st-key-nav-motion-data,
+    section[data-testid="stSidebar"] .st-key-nav-motion-network {
+        display: grid !important;
+        grid-template-rows: 0fr;
+        min-height: 0 !important;
+        gap: 0 !important;
+        overflow: hidden !important;
+        opacity: 0;
+        pointer-events: none;
+        visibility: hidden;
+    }
+    section[data-testid="stSidebar"] .st-key-nav-motion-data > *,
+    section[data-testid="stSidebar"] .st-key-nav-motion-network > * {
+        min-height: 0 !important;
+        overflow: hidden !important;
+        gap: 0 !important;
+    }
+    section[data-testid="stSidebar"]:has(.dm-menu-data-open) .st-key-nav-motion-data,
+    section[data-testid="stSidebar"]:has(.dm-menu-network-open) .st-key-nav-motion-network {
+        grid-template-rows: 1fr;
+        opacity: 1;
+        visibility: visible;
+        pointer-events: auto;
+    }
+    /* Animasi 220 ms hanya pada aksi toggle submenu di sidebar lebar.
+       Saat rail dibuka/ditutup, marker ini tidak dipasang: tidak ada loncat
+       atau animasi tambahan dari menu yang sedang dipulihkan. */
+    section[data-testid="stSidebar"]:has(.dm-sidebar-expanded.dm-motion-submenu) .st-key-nav-motion-data,
+    section[data-testid="stSidebar"]:has(.dm-sidebar-expanded.dm-motion-submenu) .st-key-nav-motion-network {
+        transition: grid-template-rows 220ms ease-in-out,
+                    opacity 180ms ease,
+                    visibility 0s linear 220ms !important;
+    }
+    section[data-testid="stSidebar"]:has(.dm-sidebar-expanded.dm-motion-submenu.dm-menu-data-open) .st-key-nav-motion-data,
+    section[data-testid="stSidebar"]:has(.dm-sidebar-expanded.dm-motion-submenu.dm-menu-network-open) .st-key-nav-motion-network {
+        transition: grid-template-rows 220ms ease-in-out,
+                    opacity 180ms ease,
+                    visibility 0s linear 0s !important;
+    }
+    /* Jangan render ruang submenu atau caption di rail ringkas. */
+    section[data-testid="stSidebar"]:has(.dm-sidebar-compact) .st-key-nav-motion-data,
+    section[data-testid="stSidebar"]:has(.dm-sidebar-compact) [data-testid="stLayoutWrapper"]:has(> .st-key-nav-motion-data),
+    section[data-testid="stSidebar"]:has(.dm-sidebar-compact) .st-key-nav-motion-network,
+    section[data-testid="stSidebar"]:has(.dm-sidebar-compact) [data-testid="stLayoutWrapper"]:has(> .st-key-nav-motion-network),
     section[data-testid="stSidebar"]:has(.dm-sidebar-compact) .st-key-dm-menu-caption,
     section[data-testid="stSidebar"]:has(.dm-sidebar-compact) [data-testid="stLayoutWrapper"]:has(> .st-key-dm-menu-caption),
     section[data-testid="stSidebar"]:has(.dm-sidebar-compact) .st-key-dm-sidebar-divider,
     section[data-testid="stSidebar"]:has(.dm-sidebar-compact) [data-testid="stLayoutWrapper"]:has(> .st-key-dm-sidebar-divider) {
         display: none !important;
+    }
+    section[data-testid="stSidebar"]:has(.dm-sidebar-compact) .st-key-dm-nav-menu-list {
+        gap: 16px !important;
+    }
+    @media (prefers-reduced-motion: reduce) {
+        section[data-testid="stSidebar"]:has(.dm-sidebar-expanded.dm-motion-submenu) .st-key-nav-motion-data,
+        section[data-testid="stSidebar"]:has(.dm-sidebar-expanded.dm-motion-submenu) .st-key-nav-motion-network {
+            transition: none !important;
+        }
     }
     /* Panel submenu dibuat sederhana: satu garis hierarki, tanpa kotak bertumpuk. */
     section[data-testid="stSidebar"] .st-key-nav-sub-data,
@@ -919,20 +983,24 @@ if "menu_terbuka" not in st.session_state:
 # Callback dijalankan sebelum rerun normal. Tidak perlu st.rerun() tambahan,
 # sehingga status sidebar dan submenu terbarui bersama dalam satu kali render.
 def toggle_sidebar_ringkas():
+    st.session_state["sidebar_motion_submenu"] = False
     st.session_state["sidebar_ringkas"] = not st.session_state["sidebar_ringkas"]
 
 
 def toggle_kelompok_menu(nama_menu):
     if st.session_state["sidebar_ringkas"]:
+        st.session_state["sidebar_motion_submenu"] = False
         st.session_state["sidebar_ringkas"] = False
         st.session_state["menu_terbuka"] = nama_menu
     else:
+        st.session_state["sidebar_motion_submenu"] = True
         st.session_state["menu_terbuka"] = (
             "" if st.session_state["menu_terbuka"] == nama_menu else nama_menu
         )
 
 
 def pilih_halaman_sidebar(nama_halaman, nama_menu):
+    st.session_state["sidebar_motion_submenu"] = False
     st.session_state["halaman_navigasi"] = nama_halaman
     st.session_state["menu_terbuka"] = nama_menu
 
@@ -949,8 +1017,13 @@ with st.sidebar:
         if st.session_state["halaman_navigasi"] in halaman_network
         else "dm-active-data"
     )
+    kelas_motion = (
+        "dm-motion-submenu"
+        if st.session_state.get("sidebar_motion_submenu", False) and not sidebar_ringkas
+        else "dm-motion-none"
+    )
     st.markdown(
-        f'<span class="dm-sidebar-state {kelas_mode} {kelas_menu} {kelas_aktif}" aria-hidden="true"></span>',
+        f'<span class="dm-sidebar-state {kelas_mode} {kelas_menu} {kelas_aktif} {kelas_motion}" aria-hidden="true"></span>',
         unsafe_allow_html=True,
     )
 
@@ -969,53 +1042,56 @@ with st.sidebar:
         st.caption("MENU UTAMA")
 
     # Semua container navigasi tetap dirender dengan urutan dan key yang sama.
-    # CSS mengatur visibility berdasarkan marker tanpa animasi native expander.
-    with st.container(key="nav-main-data"):
-        st.button(
-            "📂  Data Searching",
-            key="toggle_data_searching",
-            help="Data Searching",
-            use_container_width=True,
-            on_click=toggle_kelompok_menu,
-            args=("Data Searching",),
-        )
-
-    with st.container(key="nav-sub-data"):
-        for label, nama_halaman, key in [
-            ("Kelola Data Migrasi ONU", "Kelola Data Migrasi ONU", "nav_kelola_migrasi"),
-            ("Search Migrasi ONU", "Search Migrasi ONU", "nav_search_migrasi"),
-        ]:
-            marker = "●" if st.session_state["halaman_navigasi"] == nama_halaman else "○"
+    # CSS mengatur animasi wrapper grid tanpa expander bawaan Streamlit.
+    with st.container(key="dm-nav-menu-list"):
+        with st.container(key="nav-main-data"):
             st.button(
-                f"{marker}  {label}",
-                key=key,
+                "📂  Data Searching",
+                key="toggle_data_searching",
+                help="Data Searching",
                 use_container_width=True,
-                type="primary" if st.session_state["halaman_navigasi"] == nama_halaman else "secondary",
-                on_click=pilih_halaman_sidebar,
-                args=(nama_halaman, "Data Searching"),
+                on_click=toggle_kelompok_menu,
+                args=("Data Searching",),
             )
 
-    with st.container(key="nav-main-network"):
-        st.button(
-            "🌐  Network Management",
-            key="toggle_network_management",
-            help="Network Management",
-            use_container_width=True,
-            on_click=toggle_kelompok_menu,
-            args=("Network Management",),
-        )
+        with st.container(key="nav-motion-data"):
+            with st.container(key="nav-sub-data"):
+                for label, nama_halaman, key in [
+                    ("Kelola Data Migrasi ONU", "Kelola Data Migrasi ONU", "nav_kelola_migrasi"),
+                    ("Search Migrasi ONU", "Search Migrasi ONU", "nav_search_migrasi"),
+                ]:
+                    marker = "●" if st.session_state["halaman_navigasi"] == nama_halaman else "○"
+                    st.button(
+                        f"{marker}  {label}",
+                        key=key,
+                        use_container_width=True,
+                        type="primary" if st.session_state["halaman_navigasi"] == nama_halaman else "secondary",
+                        on_click=pilih_halaman_sidebar,
+                        args=(nama_halaman, "Data Searching"),
+                    )
 
-    with st.container(key="nav-sub-network"):
-        for index, nama_halaman in enumerate(halaman_network):
-            marker = "●" if st.session_state["halaman_navigasi"] == nama_halaman else "○"
+        with st.container(key="nav-main-network"):
             st.button(
-                f"{marker}  {nama_halaman}",
-                key=f"nav_network_{index}",
+                "🌐  Network Management",
+                key="toggle_network_management",
+                help="Network Management",
                 use_container_width=True,
-                type="primary" if st.session_state["halaman_navigasi"] == nama_halaman else "secondary",
-                on_click=pilih_halaman_sidebar,
-                args=(nama_halaman, "Network Management"),
+                on_click=toggle_kelompok_menu,
+                args=("Network Management",),
             )
+
+        with st.container(key="nav-motion-network"):
+            with st.container(key="nav-sub-network"):
+                for index, nama_halaman in enumerate(halaman_network):
+                    marker = "●" if st.session_state["halaman_navigasi"] == nama_halaman else "○"
+                    st.button(
+                        f"{marker}  {nama_halaman}",
+                        key=f"nav_network_{index}",
+                        use_container_width=True,
+                        type="primary" if st.session_state["halaman_navigasi"] == nama_halaman else "secondary",
+                        on_click=pilih_halaman_sidebar,
+                        args=(nama_halaman, "Network Management"),
+                    )
 
     with st.container(key="dm-sidebar-divider"):
         st.markdown(
