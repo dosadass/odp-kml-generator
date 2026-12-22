@@ -1057,10 +1057,10 @@ st.markdown(
 # Header kiri: identitas DM. Header kanan: grup/menu halaman aktif.
 # Nilai berasal dari session state navigasi yang sudah ada; tidak ada link,
 # tombol edit, menu pengaturan, atau data teknis repository.
-halaman_header = st.session_state.get("halaman_navigasi", "Search Migrasi ONU")
+halaman_header = st.session_state.get("halaman_navigasi", "Migrasi ONU")
 kelompok_header = (
-    "Data Searching"
-    if halaman_header in ("Search Migrasi ONU", "Kelola Data Migrasi ONU")
+    "Migrasi ONU"
+    if halaman_header in ("Migrasi ONU", "Data Migrasi Onu")
     else "Network Management"
 )
 st.markdown(
@@ -1205,7 +1205,7 @@ def save_migration_data_to_github(file_bytes, token, repo, branch):
 # =========================================================
 
 if "halaman_navigasi" not in st.session_state:
-    st.session_state["halaman_navigasi"] = "Search Migrasi ONU"
+    st.session_state["halaman_navigasi"] = "Migrasi ONU"
 
 halaman_network = [
     "Filter Data ODP & Customer",
@@ -1217,8 +1217,8 @@ halaman_network = [
 # Hanya satu kelompok menu yang dapat terbuka pada satu waktu.
 if "menu_terbuka" not in st.session_state:
     st.session_state["menu_terbuka"] = (
-        "Data Searching"
-        if st.session_state["halaman_navigasi"] in ["Search Migrasi ONU", "Kelola Data Migrasi ONU"]
+        "Migrasi ONU"
+        if st.session_state["halaman_navigasi"] in ["Migrasi ONU", "Data Migrasi Onu"]
         else "Network Management"
     )
 
@@ -1251,7 +1251,7 @@ with st.sidebar:
     # Marker CSS selalu berada pada posisi yang sama. Logo DM hanya ada di header.
     kelas_mode = "dm-sidebar-compact" if sidebar_ringkas else "dm-sidebar-expanded"
     kelas_menu = {
-        "Data Searching": "dm-menu-data-open",
+        "Migrasi ONU": "dm-menu-data-open",
         "Network Management": "dm-menu-network-open",
     }.get(st.session_state["menu_terbuka"], "dm-menu-none")
     kelas_aktif = (
@@ -1287,18 +1287,18 @@ with st.sidebar:
         with st.container(key="dm-nav-menu-list"):
             with st.container(key="nav-main-data"):
                 st.button(
-                    "📂  Data Searching",
+                    "📂  Migrasi ONU",
                     key="toggle_data_searching",
                     use_container_width=True,
                     on_click=toggle_kelompok_menu,
-                    args=("Data Searching",),
+                    args=("Migrasi ONU",),
                 )
 
             with st.container(key="nav-motion-data"):
                 with st.container(key="nav-sub-data"):
                     for label, nama_halaman, key in [
-                        ("Kelola Data Migrasi ONU", "Kelola Data Migrasi ONU", "nav_kelola_migrasi"),
-                        ("Search Migrasi ONU", "Search Migrasi ONU", "nav_search_migrasi"),
+                        ("Data Migrasi Onu", "Data Migrasi Onu", "nav_kelola_migrasi"),
+                        ("Migrasi ONU", "Migrasi ONU", "nav_search_migrasi"),
                     ]:
                         marker = "●" if st.session_state["halaman_navigasi"] == nama_halaman else "○"
                         st.button(
@@ -1307,7 +1307,7 @@ with st.sidebar:
                             use_container_width=True,
                             type="primary" if st.session_state["halaman_navigasi"] == nama_halaman else "secondary",
                             on_click=pilih_halaman_sidebar,
-                            args=(nama_halaman, "Data Searching"),
+                            args=(nama_halaman, "Migrasi ONU"),
                         )
 
             with st.container(key="nav-main-network"):
@@ -1342,7 +1342,7 @@ with st.sidebar:
     with st.container(key="dm-rail"):
         st.button("☰", key="dm_rail_open", use_container_width=True, on_click=toggle_sidebar_ringkas)
         st.button("📂", key="dm_rail_data", use_container_width=True,
-                  on_click=toggle_kelompok_menu, args=("Data Searching",))
+                  on_click=toggle_kelompok_menu, args=("Migrasi ONU",))
         st.button("🌐", key="dm_rail_network", use_container_width=True,
                   on_click=toggle_kelompok_menu, args=("Network Management",))
 
@@ -1408,7 +1408,7 @@ with st.container(key="dm-sidebar-controller"):
                 inert(s.querySelector('.st-key-dm-rail'), state.mode !== 'compact');
                 for (const [selector, label] of [
                     ['.st-key-dm_rail_open button','Buka sidebar'],
-                    ['.st-key-dm_rail_data button','Buka Data Searching'],
+                    ['.st-key-dm_rail_data button','Buka Migrasi ONU'],
                     ['.st-key-dm_rail_network button','Buka Network Management'],
                     ['.st-key-dm-sidebar-toggle button','Tutup sidebar']
                 ]) attr(s.querySelector(selector), 'aria-label', label);
@@ -1627,8 +1627,8 @@ halaman = st.session_state["halaman_navigasi"]
 # HEADER HALAMAN
 # =========================================================
 
-if halaman == "Search Migrasi ONU":
-    page_title = "Search Migrasi ONU"
+if halaman == "Migrasi ONU":
+    page_title = "Migrasi ONU"
     page_description = (
         "Cari perpindahan ONU CST berdasarkan OLT Existing, Slot Existing, "
         "dan Port Existing."
@@ -1637,8 +1637,8 @@ if halaman == "Search Migrasi ONU":
     upload_label = ""
     output_prefix = "Migrasi_ONU"
     point_type_label = "Migrasi ONU"
-elif halaman == "Kelola Data Migrasi ONU":
-    page_title = "Kelola Data Migrasi ONU"
+elif halaman == "Data Migrasi Onu":
+    page_title = "Data Migrasi Onu"
     page_description = (
         "Perbarui file Excel migrasi ONU yang menjadi sumber pencarian seluruh pengguna."
     )
@@ -1890,7 +1890,7 @@ def make_balloon_description(point_name, status, lat, lon, header_color, row, co
 # Generator Jalur Customer–ODP
 # =========================================================
 
-if halaman == "Search Migrasi ONU":
+if halaman == "Migrasi ONU":
     render_section_card(
         'Cari Berdasarkan OLT, Slot, dan Port Existing',
         'Pilih OLT Existing, lalu masukkan Slot dan Port. Nomor shelf dan urutan ONU akan dicocokkan otomatis dari data migrasi.',
@@ -1904,7 +1904,7 @@ if halaman == "Search Migrasi ONU":
         if migration_df is None:
             st.warning(
                 "Data migrasi ONU belum tersedia di penyimpanan. "
-                "Admin perlu mengunggah file melalui menu Kelola Data Migrasi ONU."
+                "Admin perlu mengunggah file melalui menu Data Migrasi Onu."
             )
             st.stop()
 
@@ -1963,7 +1963,7 @@ if halaman == "Search Migrasi ONU":
             )
 
         search_clicked = st.button(
-            "🔎 Search Migrasi ONU",
+            "🔎 Migrasi ONU",
             type="primary",
             use_container_width=True,
             key="run_migration_search",
@@ -2050,7 +2050,7 @@ if halaman == "Search Migrasi ONU":
         st.error(f"Terjadi kesalahan saat memuat pencarian migrasi ONU: {exc}")
 
 
-elif halaman == "Kelola Data Migrasi ONU":
+elif halaman == "Data Migrasi Onu":
     render_section_card(
         'Unggah dan Perbarui Master Migrasi ONU',
         'File terbaru akan disimpan di repository GitHub dan digunakan sebagai sumber pencarian oleh seluruh pengguna aplikasi.',
