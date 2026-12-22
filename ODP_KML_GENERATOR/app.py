@@ -529,36 +529,32 @@ with st.sidebar:
         <div class="brand-panel">
             <div class="brand-mark">
                 <svg viewBox="0 0 48 48" role="img" aria-label="District Management DM logo">
-                <!-- Monogram DM -->
-                <text
-                    x="24"
-                    y="30"
-                    text-anchor="middle"
-                    font-family="Arial, sans-serif"
-                    font-size="19"
-                    font-weight="800"
-                    letter-spacing="-1.8"
-                    fill="white"
-                >DM</text>
-            
-                <!-- Orbit / Gravity -->
-                <ellipse
-                    cx="24"
-                    cy="24"
-                    rx="22"
-                    ry="10"
-                    transform="rotate(-35 24 24)"
-                    fill="none"
-                    stroke="#3b82f6"
-                    stroke-width="2.8"
-                    stroke-linecap="round"
-                />
-            
-                <!-- Titik konektivitas -->
-                <circle cx="40" cy="10" r="2.5" fill="#60a5fa"/>
-                <circle cx="7" cy="34" r="2.2" fill="#93c5fd"/>
-            </svg>
+                    <text
+                        x="24"
+                        y="30"
+                        text-anchor="middle"
+                        font-family="Arial, sans-serif"
+                        font-size="19"
+                        font-weight="800"
+                        letter-spacing="-1.8"
+                        fill="white">DM</text>
+
+                    <ellipse
+                        cx="24"
+                        cy="24"
+                        rx="22"
+                        ry="10"
+                        transform="rotate(-35 24 24)"
+                        fill="none"
+                        stroke="#3b82f6"
+                        stroke-width="2.8"
+                        stroke-linecap="round"/>
+
+                    <circle cx="40" cy="10" r="2.5" fill="#60a5fa"/>
+                    <circle cx="7" cy="34" r="2.2" fill="#93c5fd"/>
+                </svg>
             </div>
+
             <div class="brand-copy">
                 <div class="brand-kicker">NETWORK OPERATIONS</div>
                 <div class="brand-name">DISTRICT <span>MANAGEMENT</span></div>
