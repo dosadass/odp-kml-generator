@@ -156,7 +156,8 @@ st.markdown(
         height: 100dvh !important;
         transform: none !important;
         visibility: visible !important;
-        transition: width .2s ease, min-width .2s ease, max-width .2s ease;
+        transition: none !important;
+        animation: none !important;
         overflow: hidden;
     }
     section[data-testid="stSidebar"] > div {
@@ -192,13 +193,23 @@ st.markdown(
         display: none !important;
     }
 
-    .dm-rail-logo {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        padding: 2px 0 4px;
+    /* Semua perubahan layout navigasi berlangsung langsung, tanpa slide/fade. */
+    section[data-testid="stSidebar"] *,
+    section[data-testid="stSidebar"] *::before,
+    section[data-testid="stSidebar"] *::after {
+        transition: none !important;
+        animation: none !important;
     }
-    [data-testid="stMain"] { min-width: 0; }
+    [data-testid="stMain"] {
+        min-width: 0;
+        transition: none !important;
+    }
+
+    /* Marker state tidak memakan ruang; sidebar tidak lagi memuat logo DM. */
+    section[data-testid="stSidebar"] [data-testid="stElementContainer"]:has(.dm-sidebar-state),
+    section[data-testid="stSidebar"] .element-container:has(.dm-sidebar-state) {
+        display: none !important;
+    }
     .brand-mark {
         width: 48px;
         height: 48px;
@@ -543,22 +554,21 @@ st.markdown(
         justify-content: flex-start !important;
         margin: 0 !important;
     }
-    /* Header expander disembunyikan; tombol utama menjadi pemicu submenu. */
-    section[data-testid="stSidebar"] .st-key-nav-expander-data [data-testid="stExpander"] > details > summary,
-    section[data-testid="stSidebar"] .st-key-nav-expander-network [data-testid="stExpander"] > details > summary {
+    /* Submenu kini container tetap, bukan st.expander yang memiliki animasi.
+       Sembunyikan juga wrapper Streamlit agar tidak muncul baris kosong. */
+    section[data-testid="stSidebar"]:not(:has(.dm-menu-data-open)) .st-key-nav-sub-data,
+    section[data-testid="stSidebar"]:not(:has(.dm-menu-data-open)) [data-testid="stLayoutWrapper"]:has(> .st-key-nav-sub-data),
+    section[data-testid="stSidebar"]:not(:has(.dm-menu-network-open)) .st-key-nav-sub-network,
+    section[data-testid="stSidebar"]:not(:has(.dm-menu-network-open)) [data-testid="stLayoutWrapper"]:has(> .st-key-nav-sub-network),
+    section[data-testid="stSidebar"]:has(.dm-sidebar-compact) .st-key-nav-sub-data,
+    section[data-testid="stSidebar"]:has(.dm-sidebar-compact) [data-testid="stLayoutWrapper"]:has(> .st-key-nav-sub-data),
+    section[data-testid="stSidebar"]:has(.dm-sidebar-compact) .st-key-nav-sub-network,
+    section[data-testid="stSidebar"]:has(.dm-sidebar-compact) [data-testid="stLayoutWrapper"]:has(> .st-key-nav-sub-network),
+    section[data-testid="stSidebar"]:has(.dm-sidebar-compact) .st-key-dm-menu-caption,
+    section[data-testid="stSidebar"]:has(.dm-sidebar-compact) [data-testid="stLayoutWrapper"]:has(> .st-key-dm-menu-caption),
+    section[data-testid="stSidebar"]:has(.dm-sidebar-compact) .st-key-dm-sidebar-divider,
+    section[data-testid="stSidebar"]:has(.dm-sidebar-compact) [data-testid="stLayoutWrapper"]:has(> .st-key-dm-sidebar-divider) {
         display: none !important;
-    }
-    section[data-testid="stSidebar"] .st-key-nav-expander-data [data-testid="stExpander"],
-    section[data-testid="stSidebar"] .st-key-nav-expander-network [data-testid="stExpander"] {
-        border: 0 !important;
-        background: transparent !important;
-        padding: 0 !important;
-        margin: 0 !important;
-    }
-    section[data-testid="stSidebar"] .st-key-nav-expander-data [data-testid="stExpander"] details,
-    section[data-testid="stSidebar"] .st-key-nav-expander-network [data-testid="stExpander"] details {
-        border: 0 !important;
-        padding: 0 !important;
     }
     /* Panel submenu dibuat sederhana: satu garis hierarki, tanpa kotak bertumpuk. */
     section[data-testid="stSidebar"] .st-key-nav-sub-data,
@@ -568,6 +578,9 @@ st.markdown(
         border-left: 2px solid #dbe5f2;
         border-radius: 0 8px 8px 0;
         margin: 1px 0 9px 16px;
+        width: calc(100% - 16px) !important;
+        max-width: calc(100% - 16px) !important;
+        box-sizing: border-box !important;
         padding: 4px 5px 4px 9px;
     }
     section[data-testid="stSidebar"] .st-key-nav-sub-data [data-testid="stVerticalBlock"],
@@ -590,7 +603,7 @@ st.markdown(
         font-size: 12.5px !important;
         font-weight: 500 !important;
         box-shadow: none !important;
-        transition: background .14s ease, color .14s ease;
+        transition: none !important;
     }
     section[data-testid="stSidebar"] .st-key-nav-sub-data .stButton button:hover,
     section[data-testid="stSidebar"] .st-key-nav-sub-network .stButton button:hover {
@@ -615,14 +628,60 @@ st.markdown(
         margin: 0 !important;
     }
     
-    /* Rail ringkas: hanya logo, tombol buka, serta ikon kedua kelompok menu. */
-    :root:has(.dm-rail-logo) { --dm-sidebar-width: var(--dm-rail-width); }
-    section[data-testid="stSidebar"]:has(.dm-rail-logo) [data-testid="stSidebarUserContent"] {
+    /* Tombol tutup di pojok kanan atas. Tetap ada hit area meski ikon transparan,
+       jadi tidak memengaruhi posisi menu ketika kursor datang/pergi. */
+    section[data-testid="stSidebar"] .st-key-dm-sidebar-toggle .stButton {
+        width: 44px !important;
+        max-width: 44px !important;
+        margin-left: auto !important;
+        margin-right: 0 !important;
+    }
+    section[data-testid="stSidebar"] .st-key-dm-sidebar-toggle .stButton button {
+        width: 44px !important;
+        min-height: 44px !important;
+        height: 44px !important;
+        padding: 0 !important;
+        display: flex !important;
+        justify-content: center !important;
+        align-items: center !important;
+        font-size: 20px !important;
+        font-weight: 650 !important;
+        border: 0 !important;
+        box-shadow: none !important;
+        border-radius: 9px !important;
+    }
+    section[data-testid="stSidebar"] .st-key-dm-sidebar-toggle .stButton button p {
+        font-size: 20px !important;
+        line-height: 1.2 !important;
+        text-align: center !important;
+        margin: 0 !important;
+    }
+    section[data-testid="stSidebar"]:not(:has(.dm-sidebar-compact)) .st-key-dm-sidebar-toggle .stButton button {
+        opacity: 0 !important;
+    }
+    section[data-testid="stSidebar"]:not(:has(.dm-sidebar-compact)) .st-key-dm-sidebar-toggle .stButton button:hover,
+    section[data-testid="stSidebar"]:not(:has(.dm-sidebar-compact)) .st-key-dm-sidebar-toggle .stButton button:focus-visible {
+        opacity: 1 !important;
+        background: #eff6ff !important;
+        color: #1d4ed8 !important;
+    }
+    /* Perangkat sentuh tidak memiliki hover; tombol harus tetap terlihat. */
+    @media (hover: none), (pointer: coarse) {
+        section[data-testid="stSidebar"]:not(:has(.dm-sidebar-compact)) .st-key-dm-sidebar-toggle .stButton button {
+            opacity: 1 !important;
+        }
+    }
+
+    /* Rail ringkas: hanya hamburger dan dua ikon menu. */
+    :root:has(.dm-sidebar-compact) { --dm-sidebar-width: var(--dm-rail-width); }
+    section[data-testid="stSidebar"]:has(.dm-sidebar-compact) [data-testid="stSidebarUserContent"] {
         padding: 14px 8px !important;
     }
-    section[data-testid="stSidebar"]:has(.dm-rail-logo) .st-key-dm-sidebar-toggle,
-    section[data-testid="stSidebar"]:has(.dm-rail-logo) .st-key-nav-main-data,
-    section[data-testid="stSidebar"]:has(.dm-rail-logo) .st-key-nav-main-network {
+    section[data-testid="stSidebar"]:has(.dm-sidebar-compact) .st-key-dm-sidebar-toggle .stButton {
+        margin: 0 auto !important;
+    }
+    section[data-testid="stSidebar"]:has(.dm-sidebar-compact) .st-key-nav-main-data,
+    section[data-testid="stSidebar"]:has(.dm-sidebar-compact) .st-key-nav-main-network {
         width: 100% !important;
         max-width: 100% !important;
         margin: 0 auto !important;
@@ -631,27 +690,49 @@ st.markdown(
         box-shadow: none !important;
         padding: 0 !important;
     }
-    section[data-testid="stSidebar"]:has(.dm-rail-logo) .stButton button {
+    section[data-testid="stSidebar"]:has(.dm-sidebar-compact) .st-key-nav-main-data .stButton button,
+    section[data-testid="stSidebar"]:has(.dm-sidebar-compact) .st-key-nav-main-network .stButton button {
         justify-content: center !important;
         align-items: center !important;
         text-align: center !important;
         padding: 0 !important;
         min-height: 46px !important;
-        font-size: 21px !important;
+        font-size: 0 !important;
         border-radius: 9px !important;
     }
-    section[data-testid="stSidebar"]:has(.dm-rail-logo) .stButton button > div,
-    section[data-testid="stSidebar"]:has(.dm-rail-logo) .stButton button p {
+    section[data-testid="stSidebar"]:has(.dm-sidebar-compact) .st-key-nav-main-data .stButton button > div,
+    section[data-testid="stSidebar"]:has(.dm-sidebar-compact) .st-key-nav-main-network .stButton button > div {
         width: auto !important;
-        text-align: center !important;
         justify-content: center !important;
-        font-size: 21px !important;
         margin: 0 !important;
     }
-    section[data-testid="stSidebar"]:has(.dm-rail-logo) .stButton button:hover {
+    /* Nama asli tombol tetap sama (aksesibilitas + identitas widget stabil).
+       Pada rail, CSS saja yang mengganti tampilan label menjadi ikon. */
+    section[data-testid="stSidebar"]:has(.dm-sidebar-compact) .st-key-nav-main-data .stButton button p,
+    section[data-testid="stSidebar"]:has(.dm-sidebar-compact) .st-key-nav-main-network .stButton button p {
+        width: auto !important;
+        text-align: center !important;
+        font-size: 0 !important;
+        line-height: 0 !important;
+        margin: 0 !important;
+    }
+    section[data-testid="stSidebar"]:has(.dm-sidebar-compact) .st-key-nav-main-data .stButton button p::before,
+    section[data-testid="stSidebar"]:has(.dm-sidebar-compact) .st-key-nav-main-network .stButton button p::before {
+        display: block;
+        font-size: 21px;
+        line-height: 1.2;
+    }
+    section[data-testid="stSidebar"]:has(.dm-sidebar-compact) .st-key-nav-main-data .stButton button p::before {
+        content: "📂";
+    }
+    section[data-testid="stSidebar"]:has(.dm-sidebar-compact) .st-key-nav-main-network .stButton button p::before {
+        content: "🌐";
+    }
+    section[data-testid="stSidebar"]:has(.dm-sidebar-compact) .stButton button:hover {
         background: #eff6ff !important;
     }
-    section[data-testid="stSidebar"]:has(.dm-rail-logo) .stButton button[kind="primary"] {
+    section[data-testid="stSidebar"]:has(.dm-sidebar-compact.dm-active-data) .st-key-nav-main-data .stButton button,
+    section[data-testid="stSidebar"]:has(.dm-sidebar-compact.dm-active-network) .st-key-nav-main-network .stButton button {
         background: #e8f0ff !important;
         color: #1d4ed8 !important;
         box-shadow: inset 3px 0 0 #1d4ed8 !important;
@@ -667,7 +748,7 @@ st.markdown(
             padding-top: 0 !important;
             z-index: 999991 !important;
         }
-        section[data-testid="stSidebar"]:not(:has(.dm-rail-logo)) {
+        section[data-testid="stSidebar"]:not(:has(.dm-sidebar-compact)) {
             width: min(280px, 85vw) !important;
             min-width: min(280px, 85vw) !important;
             max-width: min(280px, 85vw) !important;
@@ -835,105 +916,108 @@ if "menu_terbuka" not in st.session_state:
         else "Network Management"
     )
 
-with st.sidebar:
-    if sidebar_ringkas:
-        st.markdown(
-            f'<div class="dm-rail-logo">{DM_BRAND_MARK.strip()}</div>',
-            unsafe_allow_html=True,
+# Callback dijalankan sebelum rerun normal. Tidak perlu st.rerun() tambahan,
+# sehingga status sidebar dan submenu terbarui bersama dalam satu kali render.
+def toggle_sidebar_ringkas():
+    st.session_state["sidebar_ringkas"] = not st.session_state["sidebar_ringkas"]
+
+
+def toggle_kelompok_menu(nama_menu):
+    if st.session_state["sidebar_ringkas"]:
+        st.session_state["sidebar_ringkas"] = False
+        st.session_state["menu_terbuka"] = nama_menu
+    else:
+        st.session_state["menu_terbuka"] = (
+            "" if st.session_state["menu_terbuka"] == nama_menu else nama_menu
         )
 
-    # Gunakan tombol sendiri agar sidebar tidak pernah tersembunyi sepenuhnya.
-    with st.container(key="dm-sidebar-toggle"):
-        if st.button(
-            "☰" if sidebar_ringkas else "‹  Tutup sidebar",
-            key="dm_sidebar_toggle_button",
-            help="Buka sidebar" if sidebar_ringkas else "Ringkas sidebar",
-            use_container_width=True,
-        ):
-            st.session_state["sidebar_ringkas"] = not sidebar_ringkas
-            st.rerun()
 
-    if not sidebar_ringkas:
+def pilih_halaman_sidebar(nama_halaman, nama_menu):
+    st.session_state["halaman_navigasi"] = nama_halaman
+    st.session_state["menu_terbuka"] = nama_menu
+
+
+with st.sidebar:
+    # Marker CSS selalu berada pada posisi yang sama. Logo DM hanya ada di header.
+    kelas_mode = "dm-sidebar-compact" if sidebar_ringkas else "dm-sidebar-expanded"
+    kelas_menu = {
+        "Data Searching": "dm-menu-data-open",
+        "Network Management": "dm-menu-network-open",
+    }.get(st.session_state["menu_terbuka"], "dm-menu-none")
+    kelas_aktif = (
+        "dm-active-network"
+        if st.session_state["halaman_navigasi"] in halaman_network
+        else "dm-active-data"
+    )
+    st.markdown(
+        f'<span class="dm-sidebar-state {kelas_mode} {kelas_menu} {kelas_aktif}" aria-hidden="true"></span>',
+        unsafe_allow_html=True,
+    )
+
+    # Tombol tutup memakai << dan hanya terlihat saat hover pada desktop.
+    # Hamburger tetap tampil dalam rail ringkas.
+    with st.container(key="dm-sidebar-toggle"):
+        st.button(
+            "☰" if sidebar_ringkas else "<<",
+            key="dm_sidebar_toggle_button",
+            help="Buka atau tutup sidebar",
+            use_container_width=True,
+            on_click=toggle_sidebar_ringkas,
+        )
+
+    with st.container(key="dm-menu-caption"):
         st.caption("MENU UTAMA")
 
-    # Tombol menu utama mengatur kelompok aktif. Isi submenu memakai expander
-    # native yang memiliki transisi buka/tutup bawaan Streamlit.
+    # Semua container navigasi tetap dirender dengan urutan dan key yang sama.
+    # CSS mengatur visibility berdasarkan marker tanpa animasi native expander.
     with st.container(key="nav-main-data"):
-        if st.button(
-            "📂" if sidebar_ringkas else "📂  Data Searching",
+        st.button(
+            "📂  Data Searching",
             key="toggle_data_searching",
-            help="Buka Data Searching" if sidebar_ringkas else None,
-            type="primary" if sidebar_ringkas and st.session_state["halaman_navigasi"] not in halaman_network else "secondary",
+            help="Data Searching",
             use_container_width=True,
-        ):
-            if sidebar_ringkas:
-                st.session_state["sidebar_ringkas"] = False
-                st.session_state["menu_terbuka"] = "Data Searching"
-            else:
-                st.session_state["menu_terbuka"] = (
-                    "" if st.session_state["menu_terbuka"] == "Data Searching" else "Data Searching"
-                )
-            st.rerun()
+            on_click=toggle_kelompok_menu,
+            args=("Data Searching",),
+        )
 
-    if not sidebar_ringkas:
-        with st.container(key="nav-expander-data"):
-            with st.expander(
-                "Submenu Data Searching",
-                expanded=st.session_state["menu_terbuka"] == "Data Searching",
-            ):
-                with st.container(key="nav-sub-data"):
-                    for label, nama_halaman, key in [
-                        ("Kelola Data Migrasi ONU", "Kelola Data Migrasi ONU", "nav_kelola_migrasi"),
-                        ("Search Migrasi ONU", "Search Migrasi ONU", "nav_search_migrasi"),
-                    ]:
-                        marker = "●" if st.session_state["halaman_navigasi"] == nama_halaman else "○"
-                        if st.button(
-                            f"{marker}  {label}",
-                            key=key,
-                            use_container_width=True,
-                            type="primary" if st.session_state["halaman_navigasi"] == nama_halaman else "secondary",
-                        ):
-                            st.session_state["halaman_navigasi"] = nama_halaman
-                            st.session_state["menu_terbuka"] = "Data Searching"
-                            st.rerun()
+    with st.container(key="nav-sub-data"):
+        for label, nama_halaman, key in [
+            ("Kelola Data Migrasi ONU", "Kelola Data Migrasi ONU", "nav_kelola_migrasi"),
+            ("Search Migrasi ONU", "Search Migrasi ONU", "nav_search_migrasi"),
+        ]:
+            marker = "●" if st.session_state["halaman_navigasi"] == nama_halaman else "○"
+            st.button(
+                f"{marker}  {label}",
+                key=key,
+                use_container_width=True,
+                type="primary" if st.session_state["halaman_navigasi"] == nama_halaman else "secondary",
+                on_click=pilih_halaman_sidebar,
+                args=(nama_halaman, "Data Searching"),
+            )
 
     with st.container(key="nav-main-network"):
-        if st.button(
-            "🌐" if sidebar_ringkas else "🌐  Network Management",
+        st.button(
+            "🌐  Network Management",
             key="toggle_network_management",
-            help="Buka Network Management" if sidebar_ringkas else None,
-            type="primary" if sidebar_ringkas and st.session_state["halaman_navigasi"] in halaman_network else "secondary",
+            help="Network Management",
             use_container_width=True,
-        ):
-            if sidebar_ringkas:
-                st.session_state["sidebar_ringkas"] = False
-                st.session_state["menu_terbuka"] = "Network Management"
-            else:
-                st.session_state["menu_terbuka"] = (
-                    "" if st.session_state["menu_terbuka"] == "Network Management" else "Network Management"
-                )
-            st.rerun()
+            on_click=toggle_kelompok_menu,
+            args=("Network Management",),
+        )
 
-    if not sidebar_ringkas:
-        with st.container(key="nav-expander-network"):
-            with st.expander(
-                "Submenu Network Management",
-                expanded=st.session_state["menu_terbuka"] == "Network Management",
-            ):
-                with st.container(key="nav-sub-network"):
-                    for index, nama_halaman in enumerate(halaman_network):
-                        marker = "●" if st.session_state["halaman_navigasi"] == nama_halaman else "○"
-                        if st.button(
-                            f"{marker}  {nama_halaman}",
-                            key=f"nav_network_{index}",
-                            use_container_width=True,
-                            type="primary" if st.session_state["halaman_navigasi"] == nama_halaman else "secondary",
-                        ):
-                            st.session_state["halaman_navigasi"] = nama_halaman
-                            st.session_state["menu_terbuka"] = "Network Management"
-                            st.rerun()
+    with st.container(key="nav-sub-network"):
+        for index, nama_halaman in enumerate(halaman_network):
+            marker = "●" if st.session_state["halaman_navigasi"] == nama_halaman else "○"
+            st.button(
+                f"{marker}  {nama_halaman}",
+                key=f"nav_network_{index}",
+                use_container_width=True,
+                type="primary" if st.session_state["halaman_navigasi"] == nama_halaman else "secondary",
+                on_click=pilih_halaman_sidebar,
+                args=(nama_halaman, "Network Management"),
+            )
 
-    if not sidebar_ringkas:
+    with st.container(key="dm-sidebar-divider"):
         st.markdown(
             "<div style='height:1px;background:#e2e8f0;margin:13px 0 8px;'></div>",
             unsafe_allow_html=True,
