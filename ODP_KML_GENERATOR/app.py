@@ -2993,14 +2993,14 @@ else:
 
         with col_generate:
             generate = st.button(
-                "🚀 Generate KML & KMZ",
+                "Generate KML & KMZ",
                 use_container_width=True,
                 key=f"{halaman}_generate",
             )
 
         with col_publish:
             publish = st.button(
-                "☁️ Publikasikan ke GitHub",
+                "Publikasikan ke GitHub",
                 use_container_width=True,
                 key=f"{halaman}_publish",
             )
