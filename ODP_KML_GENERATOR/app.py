@@ -227,7 +227,7 @@ st.markdown(
         position: relative !important;
         top: 0 !important;
         left: 0 !important;
-        min-width: 280px !important;
+        min-width: 220px !important;
         max-width: min(520px, 48vw) !important;
         flex: 0 0 auto !important;
         margin-left: 0 !important;
@@ -236,22 +236,19 @@ st.markdown(
         height: 100dvh !important;
         transform: none !important;
         visibility: visible !important;
-        /* Animasi hanya pada panel luar. Isi sidebar dipertahankan pada lebar
-           layout tetap agar tombol tidak wrap/reflow dan tampak naik-turun. */
-        transition: width 460ms cubic-bezier(.22,.78,.18,1) !important;
-        will-change: width;
-        overflow: hidden !important;
-        contain: layout paint;
+        transition: width 380ms cubic-bezier(.22,.75,.25,1),
+                    min-width 380ms cubic-bezier(.22,.75,.25,1),
+                    max-width 380ms cubic-bezier(.22,.75,.25,1),
+                    flex-basis 380ms cubic-bezier(.22,.75,.25,1) !important;
+        overflow: hidden;
     }
     section[data-testid="stSidebar"] > div {
         padding-top: 0 !important;
-        width: max(280px, 100%) !important;
-        min-width: 280px !important;
+        width: 100% !important;
         height: 100% !important;
     }
     section[data-testid="stSidebar"] [data-testid="stSidebarContent"] {
-        width: max(280px, 100%) !important;
-        min-width: 280px !important;
+        width: 100% !important;
         height: 100% !important;
         padding: 0 !important;
         overflow-x: hidden !important;
@@ -259,8 +256,7 @@ st.markdown(
     }
     section[data-testid="stSidebar"] [data-testid="stSidebarUserContent"] {
         box-sizing: border-box !important;
-        width: max(280px, 100%) !important;
-        min-width: 280px !important;
+        width: 100% !important;
         padding: 14px 12px !important;
         visibility: visible !important;
     }
@@ -292,23 +288,12 @@ st.markdown(
         background: rgba(37,99,235,.14) !important;
     }
 
-    /* Area utama mengikuti perubahan lebar sidebar secara native.
-       Jangan animasikan margin/width konten utama: itu menyebabkan reflow
-       berulang dan efek visual seperti lag saat panel bergerak. */
+    /* Biarkan lebar sidebar dan area konten bergerak dengan easing halus.
+       Animasi panel submenu tetap diatur terpisah di bawah. */
     [data-testid="stMain"] {
         min-width: 0;
-        transition: none !important;
-    }
-
-    /* Label tidak boleh membungkus ketika panel sedang melewati lebar kecil.
-       Ini mencegah tinggi tombol berubah-ubah selama transisi sidebar. */
-    section[data-testid="stSidebar"] .stButton button,
-    section[data-testid="stSidebar"] .stButton button p,
-    section[data-testid="stSidebar"] .stButton button [data-testid="stMarkdownContainer"],
-    section[data-testid="stSidebar"] [data-testid="stCaptionContainer"] {
-        white-space: nowrap !important;
-        overflow: hidden !important;
-        text-overflow: ellipsis !important;
+        transition: width 380ms cubic-bezier(.22,.75,.25,1),
+                    margin-left 380ms cubic-bezier(.22,.75,.25,1) !important;
     }
 
     /* Marker state tidak memakan ruang; sidebar tidak lagi memuat logo DM. */
@@ -847,7 +832,6 @@ st.markdown(
         min-width: var(--dm-rail-width) !important;
         max-width: var(--dm-rail-width) !important;
         flex: 0 0 var(--dm-rail-width) !important;
-        overflow: hidden !important;
     }
     section[data-testid="stSidebar"]:has(.dm-sidebar-compact) [data-testid="stSidebarResizer"],
     section[data-testid="stSidebar"]:has(.dm-sidebar-compact) [data-testid="stSidebarResizeHandle"] {
@@ -855,27 +839,14 @@ st.markdown(
     }
     section[data-testid="stSidebar"]:has(.dm-sidebar-compact) [data-testid="stSidebarUserContent"] {
         padding: 14px 8px !important;
-        width: 280px !important;
-        min-width: 280px !important;
-    }
-    section[data-testid="stSidebar"]:has(.dm-sidebar-compact) .st-key-dm-sidebar-toggle,
-    section[data-testid="stSidebar"]:has(.dm-sidebar-compact) .st-key-nav-main-data,
-    section[data-testid="stSidebar"]:has(.dm-sidebar-compact) .st-key-nav-main-network {
-        width: 46px !important;
-        min-width: 46px !important;
-        max-width: 46px !important;
-        margin-left: auto !important;
-        margin-right: auto !important;
     }
     section[data-testid="stSidebar"]:has(.dm-sidebar-compact) .st-key-dm-sidebar-toggle .stButton {
-        width: 46px !important;
-        max-width: 46px !important;
         margin: 0 auto !important;
     }
     section[data-testid="stSidebar"]:has(.dm-sidebar-compact) .st-key-nav-main-data,
     section[data-testid="stSidebar"]:has(.dm-sidebar-compact) .st-key-nav-main-network {
-        width: 46px !important;
-        max-width: 46px !important;
+        width: 100% !important;
+        max-width: 100% !important;
         margin: 0 auto !important;
         border: 0 !important;
         background: transparent !important;
