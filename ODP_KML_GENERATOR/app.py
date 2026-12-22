@@ -100,8 +100,8 @@ st.markdown(
     .block-container {
     padding-top: 6rem;
     padding-bottom: 3rem;
-    padding-left: 0.5rem !important;
-    padding-right: 0.5rem !important;
+    padding-left: 1rem !important;
+    padding-right: 1rem !important;
     max-width: 100% !important;
     width: 100% !important;
     margin: 0 auto !important;
