@@ -21,6 +21,7 @@ st.set_page_config(
     page_title="ODP & CST Management Tools",
     page_icon="📍",
     layout="wide",
+    initial_sidebar_state="expanded",
 )
 
 TODAY = datetime.now().strftime("%d %b %Y")
@@ -53,6 +54,22 @@ if st.session_state.get("pilihan_icon_cst") not in CST_ICONS:
 # CSS / TAMPILAN
 # =========================================================
 
+DM_BRAND_MARK = """
+<div class="brand-mark" role="img" aria-label="Logo DM">
+    <div style="position:relative;width:48px;height:48px;display:flex;align-items:center;justify-content:center;">
+        <span style="position:relative;z-index:2;color:white;font-family:Arial,sans-serif;font-size:19px;font-weight:900;letter-spacing:-2px;">DM</span>
+        <div style="position:absolute;width:44px;height:20px;border:3px solid #3b82f6;border-radius:50%;transform:rotate(-35deg);"></div>
+        <div style="position:absolute;top:5px;right:3px;width:5px;height:5px;border-radius:50%;background:#60a5fa;"></div>
+        <div style="position:absolute;bottom:7px;left:3px;width:4px;height:4px;border-radius:50%;background:#93c5fd;"></div>
+    </div>
+</div>
+"""
+
+if "sidebar_ringkas" not in st.session_state:
+    st.session_state["sidebar_ringkas"] = False
+
+sidebar_ringkas = st.session_state["sidebar_ringkas"]
+
 st.markdown(
     """
     <style>
@@ -64,11 +81,14 @@ st.markdown(
         --line: #e2e8f0;
         --surface: #ffffff;
         --canvas: #f5f7fb;
+        --dm-header-height: 76px;
+        --dm-sidebar-width: 280px;
+        --dm-rail-width: 76px;
     }
 
     .stApp { background: var(--canvas); color: var(--ink); }
     .block-container {
-        padding-top: 1.8rem;
+        padding-top: 6rem;
         padding-bottom: 3rem;
         max-width: 1440px;
     }
@@ -76,25 +96,109 @@ st.markdown(
         background: #ffffff;
         border-right: 1px solid var(--line);
     }
-    /* Header putih selalu membentang penuh, termasuk saat sidebar ditutup. */
+    /* Header putih penuh, dengan satu identitas yang tetap sejajar di atas. */
     header[data-testid="stHeader"] {
         background: #ffffff !important;
-        width: 100% !important;
+        position: fixed !important;
+        top: 0 !important;
+        width: 100vw !important;
+        height: var(--dm-header-height) !important;
         left: 0 !important;
         right: 0 !important;
+        z-index: 999992 !important;
+        border-bottom: 1px solid var(--line) !important;
     }
     header[data-testid="stHeader"] > div {
         background: #ffffff !important;
     }
-    section[data-testid="stSidebar"] > div { padding-top: 1.2rem; }
-    .brand-panel {
+    header[data-testid="stHeader"] [data-testid="stToolbar"] {
+        height: var(--dm-header-height) !important;
+        align-items: center !important;
+        top: 0 !important;
+    }
+    .dm-topbar-brand {
+        position: fixed;
+        top: 0;
+        left: 20px;
+        height: var(--dm-header-height);
         display: flex;
         align-items: center;
-        gap: 11px;
-        padding: 12px 9px 20px;
-        margin: 0 0 10px;
-        border-bottom: 1px solid #e8edf5;
+        gap: 12px;
+        z-index: 999993;
+        pointer-events: none;
     }
+    /* Elemen identitas fixed tidak boleh mengambil ruang pada isi halaman. */
+    div[data-testid="stElementContainer"]:has(.dm-topbar-brand),
+    div.element-container:has(.dm-topbar-brand) {
+        position: fixed !important;
+        top: 0;
+        left: 0;
+        width: 0 !important;
+        height: 0 !important;
+        z-index: 999993;
+        overflow: visible !important;
+        pointer-events: none;
+    }
+
+    /* Sidebar selalu hadir. Lebarnya ditentukan oleh sidebar_ringkas. */
+    section[data-testid="stSidebar"] {
+        box-sizing: border-box !important;
+        position: relative !important;
+        top: 0 !important;
+        left: 0 !important;
+        width: var(--dm-sidebar-width) !important;
+        min-width: var(--dm-sidebar-width) !important;
+        max-width: var(--dm-sidebar-width) !important;
+        flex: 0 0 var(--dm-sidebar-width) !important;
+        margin-left: 0 !important;
+        padding-top: var(--dm-header-height) !important;
+        height: 100vh !important;
+        height: 100dvh !important;
+        transform: none !important;
+        visibility: visible !important;
+        transition: width .2s ease, min-width .2s ease, max-width .2s ease;
+        overflow: hidden;
+    }
+    section[data-testid="stSidebar"] > div {
+        padding-top: 0 !important;
+        width: 100% !important;
+        height: 100% !important;
+    }
+    section[data-testid="stSidebar"] [data-testid="stSidebarContent"] {
+        width: 100% !important;
+        height: 100% !important;
+        padding: 0 !important;
+        overflow-x: hidden !important;
+        visibility: visible !important;
+    }
+    section[data-testid="stSidebar"] [data-testid="stSidebarUserContent"] {
+        box-sizing: border-box !important;
+        width: 100% !important;
+        padding: 14px 12px !important;
+        visibility: visible !important;
+    }
+    section[data-testid="stSidebar"] .stButton [data-testid="stTooltipIcon"],
+    section[data-testid="stSidebar"] .stButton [data-testid="stTooltipHoverTarget"] {
+        width: 100% !important;
+        justify-content: center !important;
+    }
+    /* Cegah tombol collapse bawaan yang dapat menghilangkan sidebar seluruhnya. */
+    [data-testid="stSidebarHeader"],
+    [data-testid="stSidebarCollapseButton"],
+    [data-testid="stSidebarCollapsedControl"],
+    [data-testid="stSidebarResizer"],
+    [data-testid="stSidebarResizeHandle"],
+    [data-testid="collapsedControl"] {
+        display: none !important;
+    }
+
+    .dm-rail-logo {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 2px 0 4px;
+    }
+    [data-testid="stMain"] { min-width: 0; }
     .brand-mark {
         width: 48px;
         height: 48px;
@@ -110,7 +214,7 @@ st.markdown(
     .brand-copy { min-width: 0; }
     .brand-kicker {
         color: #64748b;
-        font-size: 8px;
+        font-size: 9px;
         line-height: 1.3;
         font-weight: 750;
         letter-spacing: 1.35px;
@@ -118,7 +222,7 @@ st.markdown(
     }
     .brand-name {
         color: #14213d;
-        font-size: 14px;
+        font-size: 16px;
         line-height: 1.2;
         font-weight: 850;
         letter-spacing: -.35px;
@@ -127,10 +231,24 @@ st.markdown(
     .brand-name span { color: #1d4ed8; }
     .brand-subtitle {
         color: #64748b;
-        font-size: 10px;
+        font-size: 11px;
         line-height: 1.4;
         margin-top: 4px;
         white-space: nowrap;
+    }
+    @media (max-width: 640px) {
+        .dm-topbar-brand { left: 10px; gap: 9px; }
+        .dm-topbar-brand .brand-mark {
+            width: 40px;
+            min-width: 40px;
+            height: 40px;
+            border-radius: 11px;
+        }
+        .dm-topbar-brand .brand-mark > div { transform: scale(.82); }
+        .dm-topbar-brand .brand-kicker { font-size: 8px; }
+        .dm-topbar-brand .brand-name { font-size: 12px; }
+        .dm-topbar-brand .brand-subtitle { font-size: 9px; }
+        .block-container { padding-left: .85rem; padding-right: .85rem; }
     }
     div[data-testid="stVerticalBlock"] > div { gap: .85rem; }
 
@@ -355,7 +473,9 @@ st.markdown(
         color: #14213d;
         padding: 10px 12px;
     }
-    section[data-testid="stSidebar"] .stButton > button {
+    section[data-testid="stSidebar"] .stButton button {
+        width: 100% !important;
+        min-width: 0 !important;
         min-height: 38px;
         text-align: left;
         justify-content: flex-start;
@@ -366,12 +486,12 @@ st.markdown(
         padding: 7px 12px;
         font-weight: 500;
     }
-    section[data-testid="stSidebar"] .stButton > button:hover {
+    section[data-testid="stSidebar"] .stButton button:hover {
         background: #eff6ff;
         border-color: #bfdbfe;
         color: #1d4ed8;
     }
-    section[data-testid="stSidebar"] .stButton > button[kind="primary"] {
+    section[data-testid="stSidebar"] .stButton button[kind="primary"] {
         background: #eaf1ff;
         color: #1d4ed8;
         border: 1px solid #bfdbfe;
@@ -379,8 +499,200 @@ st.markdown(
         box-shadow: none;
     }
 
+    /* Sidebar navigation: hierarchy rapi, rata kiri, dan jarak konsisten. */
+    section[data-testid="stSidebar"] .st-key-nav-main-data,
+    section[data-testid="stSidebar"] .st-key-nav-main-network {
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 9px;
+        padding: 2px;
+        margin: 6px 0 3px;
+        box-shadow: 0 1px 2px rgba(15,23,42,.025);
+    }
+    section[data-testid="stSidebar"] .st-key-nav-main-data [data-testid="stVerticalBlock"],
+    section[data-testid="stSidebar"] .st-key-nav-main-network [data-testid="stVerticalBlock"] {
+        gap: 0 !important;
+    }
+    section[data-testid="stSidebar"] .st-key-nav-main-data .stButton button,
+    section[data-testid="stSidebar"] .st-key-nav-main-network .stButton button {
+        min-height: 42px !important;
+        width: 100% !important;
+        display: flex !important;
+        justify-content: flex-start !important;
+        text-align: left !important;
+        padding: 7px 12px !important;
+        border: 0 !important;
+        border-radius: 7px !important;
+        background: transparent !important;
+        color: #1e293b !important;
+        font-size: 13px !important;
+        font-weight: 650 !important;
+        box-shadow: none !important;
+    }
+    section[data-testid="stSidebar"] .st-key-nav-main-data .stButton button:hover,
+    section[data-testid="stSidebar"] .st-key-nav-main-network .stButton button:hover {
+        background: #f1f5f9 !important;
+        color: #1d4ed8 !important;
+    }
+    section[data-testid="stSidebar"] .st-key-nav-main-data .stButton button > div,
+    section[data-testid="stSidebar"] .st-key-nav-main-network .stButton button > div,
+    section[data-testid="stSidebar"] .st-key-nav-main-data .stButton button p,
+    section[data-testid="stSidebar"] .st-key-nav-main-network .stButton button p {
+        width: 100% !important;
+        text-align: left !important;
+        justify-content: flex-start !important;
+        margin: 0 !important;
+    }
+    /* Header expander disembunyikan; tombol utama menjadi pemicu submenu. */
+    section[data-testid="stSidebar"] .st-key-nav-expander-data [data-testid="stExpander"] > details > summary,
+    section[data-testid="stSidebar"] .st-key-nav-expander-network [data-testid="stExpander"] > details > summary {
+        display: none !important;
+    }
+    section[data-testid="stSidebar"] .st-key-nav-expander-data [data-testid="stExpander"],
+    section[data-testid="stSidebar"] .st-key-nav-expander-network [data-testid="stExpander"] {
+        border: 0 !important;
+        background: transparent !important;
+        padding: 0 !important;
+        margin: 0 !important;
+    }
+    section[data-testid="stSidebar"] .st-key-nav-expander-data [data-testid="stExpander"] details,
+    section[data-testid="stSidebar"] .st-key-nav-expander-network [data-testid="stExpander"] details {
+        border: 0 !important;
+        padding: 0 !important;
+    }
+    /* Panel submenu dibuat sederhana: satu garis hierarki, tanpa kotak bertumpuk. */
+    section[data-testid="stSidebar"] .st-key-nav-sub-data,
+    section[data-testid="stSidebar"] .st-key-nav-sub-network {
+        background: #f8fafc;
+        border: 0;
+        border-left: 2px solid #dbe5f2;
+        border-radius: 0 8px 8px 0;
+        margin: 1px 0 9px 16px;
+        padding: 4px 5px 4px 9px;
+    }
+    section[data-testid="stSidebar"] .st-key-nav-sub-data [data-testid="stVerticalBlock"],
+    section[data-testid="stSidebar"] .st-key-nav-sub-network [data-testid="stVerticalBlock"] {
+        gap: 2px !important;
+    }
+    section[data-testid="stSidebar"] .st-key-nav-sub-data .stButton button,
+    section[data-testid="stSidebar"] .st-key-nav-sub-network .stButton button {
+        min-height: 35px !important;
+        width: 100% !important;
+        display: flex !important;
+        align-items: center !important;
+        justify-content: flex-start !important;
+        text-align: left !important;
+        padding: 6px 9px !important;
+        border: 0 !important;
+        border-radius: 6px !important;
+        background: transparent !important;
+        color: #526176 !important;
+        font-size: 12.5px !important;
+        font-weight: 500 !important;
+        box-shadow: none !important;
+        transition: background .14s ease, color .14s ease;
+    }
+    section[data-testid="stSidebar"] .st-key-nav-sub-data .stButton button:hover,
+    section[data-testid="stSidebar"] .st-key-nav-sub-network .stButton button:hover {
+        background: #edf3ff !important;
+        color: #1d4ed8 !important;
+    }
+    /* Halaman aktif ditandai lembut, bukan blok biru pekat. */
+    section[data-testid="stSidebar"] .st-key-nav-sub-data .stButton button[kind="primary"],
+    section[data-testid="stSidebar"] .st-key-nav-sub-network .stButton button[kind="primary"] {
+        background: #e8f0ff !important;
+        color: #1d4ed8 !important;
+        font-weight: 700 !important;
+        box-shadow: inset 2px 0 0 #1d4ed8 !important;
+    }
+    section[data-testid="stSidebar"] .st-key-nav-sub-data .stButton button > div,
+    section[data-testid="stSidebar"] .st-key-nav-sub-network .stButton button > div,
+    section[data-testid="stSidebar"] .st-key-nav-sub-data .stButton button p,
+    section[data-testid="stSidebar"] .st-key-nav-sub-network .stButton button p {
+        width: 100% !important;
+        text-align: left !important;
+        justify-content: flex-start !important;
+        margin: 0 !important;
+    }
+    
+    /* Rail ringkas: hanya logo, tombol buka, serta ikon kedua kelompok menu. */
+    :root:has(.dm-rail-logo) { --dm-sidebar-width: var(--dm-rail-width); }
+    section[data-testid="stSidebar"]:has(.dm-rail-logo) [data-testid="stSidebarUserContent"] {
+        padding: 14px 8px !important;
+    }
+    section[data-testid="stSidebar"]:has(.dm-rail-logo) .st-key-dm-sidebar-toggle,
+    section[data-testid="stSidebar"]:has(.dm-rail-logo) .st-key-nav-main-data,
+    section[data-testid="stSidebar"]:has(.dm-rail-logo) .st-key-nav-main-network {
+        width: 100% !important;
+        max-width: 100% !important;
+        margin: 0 auto !important;
+        border: 0 !important;
+        background: transparent !important;
+        box-shadow: none !important;
+        padding: 0 !important;
+    }
+    section[data-testid="stSidebar"]:has(.dm-rail-logo) .stButton button {
+        justify-content: center !important;
+        align-items: center !important;
+        text-align: center !important;
+        padding: 0 !important;
+        min-height: 46px !important;
+        font-size: 21px !important;
+        border-radius: 9px !important;
+    }
+    section[data-testid="stSidebar"]:has(.dm-rail-logo) .stButton button > div,
+    section[data-testid="stSidebar"]:has(.dm-rail-logo) .stButton button p {
+        width: auto !important;
+        text-align: center !important;
+        justify-content: center !important;
+        font-size: 21px !important;
+        margin: 0 !important;
+    }
+    section[data-testid="stSidebar"]:has(.dm-rail-logo) .stButton button:hover {
+        background: #eff6ff !important;
+    }
+    section[data-testid="stSidebar"]:has(.dm-rail-logo) .stButton button[kind="primary"] {
+        background: #e8f0ff !important;
+        color: #1d4ed8 !important;
+        box-shadow: inset 3px 0 0 #1d4ed8 !important;
+    }
+
+    /* Di HP, sidebar lebar tampil di atas konten (bukan memampatkan halaman). */
+    @media (max-width: 640px) {
+        section[data-testid="stSidebar"] {
+            position: fixed !important;
+            top: var(--dm-header-height) !important;
+            height: calc(100vh - var(--dm-header-height)) !important;
+            height: calc(100dvh - var(--dm-header-height)) !important;
+            padding-top: 0 !important;
+            z-index: 999991 !important;
+        }
+        section[data-testid="stSidebar"]:not(:has(.dm-rail-logo)) {
+            width: min(280px, 85vw) !important;
+            min-width: min(280px, 85vw) !important;
+            max-width: min(280px, 85vw) !important;
+            box-shadow: 6px 0 20px rgba(15,23,42,.12);
+        }
+        .stApp [data-testid="stMain"] {
+            margin-left: var(--dm-rail-width) !important;
+            width: calc(100% - var(--dm-rail-width)) !important;
+        }
+    }
+
     </style>
     """,
+    unsafe_allow_html=True,
+)
+
+# Logo dan tiga baris identitas berada dalam header putih, di luar sidebar.
+st.markdown(
+    '<div class="dm-topbar-brand">'
+    + DM_BRAND_MARK.strip()
+    + '<div class="brand-copy">'
+      '<div class="brand-kicker">NETWORK OPERATIONS</div>'
+      '<div class="brand-name">DISTRICT <span>MANAGEMENT</span></div>'
+      '<div class="brand-subtitle">Network &amp; Data Management Tools</div>'
+      '</div></div>',
     unsafe_allow_html=True,
 )
 
@@ -524,212 +836,108 @@ if "menu_terbuka" not in st.session_state:
     )
 
 with st.sidebar:
-    st.markdown(
-        """
-        <div class="brand-panel">
-            <div class="brand-mark">
-                <div style="position:relative;width:48px;height:48px;display:flex;align-items:center;justify-content:center;">
-                    <span style="position:relative;z-index:2;color:white;font-family:Arial,sans-serif;font-size:19px;font-weight:900;letter-spacing:-2px;">DM</span>
-                    <div style="position:absolute;width:44px;height:20px;border:3px solid #3b82f6;border-radius:50%;transform:rotate(-35deg);"></div>
-                    <div style="position:absolute;top:5px;right:3px;width:5px;height:5px;border-radius:50%;background:#60a5fa;"></div>
-                    <div style="position:absolute;bottom:7px;left:3px;width:4px;height:4px;border-radius:50%;background:#93c5fd;"></div>
-                </div>
-            </div>
-            <div class="brand-copy">
-                <div class="brand-kicker">NETWORK OPERATIONS</div>
-                <div class="brand-name">DISTRICT <span>MANAGEMENT</span></div>
-                <div class="brand-subtitle">Network &amp; Data Management Tools</div>
-            </div>
-        </div>
-        """,
-        unsafe_allow_html=True,
-    )
-    st.markdown(
-        """
-        <style>
-        /* Sidebar navigation: hierarchy rapi, rata kiri, dan jarak konsisten. */
-        section[data-testid="stSidebar"] .st-key-nav-main-data,
-        section[data-testid="stSidebar"] .st-key-nav-main-network {
-            background: #ffffff;
-            border: 1px solid #e2e8f0;
-            border-radius: 9px;
-            padding: 2px;
-            margin: 6px 0 3px;
-            box-shadow: 0 1px 2px rgba(15,23,42,.025);
-        }
-        section[data-testid="stSidebar"] .st-key-nav-main-data [data-testid="stVerticalBlock"],
-        section[data-testid="stSidebar"] .st-key-nav-main-network [data-testid="stVerticalBlock"] {
-            gap: 0 !important;
-        }
-        section[data-testid="stSidebar"] .st-key-nav-main-data .stButton > button,
-        section[data-testid="stSidebar"] .st-key-nav-main-network .stButton > button {
-            min-height: 42px !important;
-            width: 100% !important;
-            display: flex !important;
-            justify-content: flex-start !important;
-            text-align: left !important;
-            padding: 7px 12px !important;
-            border: 0 !important;
-            border-radius: 7px !important;
-            background: transparent !important;
-            color: #1e293b !important;
-            font-size: 13px !important;
-            font-weight: 650 !important;
-            box-shadow: none !important;
-        }
-        section[data-testid="stSidebar"] .st-key-nav-main-data .stButton > button:hover,
-        section[data-testid="stSidebar"] .st-key-nav-main-network .stButton > button:hover {
-            background: #f1f5f9 !important;
-            color: #1d4ed8 !important;
-        }
-        section[data-testid="stSidebar"] .st-key-nav-main-data .stButton > button > div,
-        section[data-testid="stSidebar"] .st-key-nav-main-network .stButton > button > div,
-        section[data-testid="stSidebar"] .st-key-nav-main-data .stButton > button p,
-        section[data-testid="stSidebar"] .st-key-nav-main-network .stButton > button p {
-            width: 100% !important;
-            text-align: left !important;
-            justify-content: flex-start !important;
-            margin: 0 !important;
-        }
-        /* Header expander disembunyikan; tombol utama menjadi pemicu submenu. */
-        section[data-testid="stSidebar"] .st-key-nav-expander-data [data-testid="stExpander"] > details > summary,
-        section[data-testid="stSidebar"] .st-key-nav-expander-network [data-testid="stExpander"] > details > summary {
-            display: none !important;
-        }
-        section[data-testid="stSidebar"] .st-key-nav-expander-data [data-testid="stExpander"],
-        section[data-testid="stSidebar"] .st-key-nav-expander-network [data-testid="stExpander"] {
-            border: 0 !important;
-            background: transparent !important;
-            padding: 0 !important;
-            margin: 0 !important;
-        }
-        section[data-testid="stSidebar"] .st-key-nav-expander-data [data-testid="stExpander"] details,
-        section[data-testid="stSidebar"] .st-key-nav-expander-network [data-testid="stExpander"] details {
-            border: 0 !important;
-        }
-        /* Panel submenu dibuat sederhana: satu garis hierarki, tanpa kotak bertumpuk. */
-        section[data-testid="stSidebar"] .st-key-nav-sub-data,
-        section[data-testid="stSidebar"] .st-key-nav-sub-network {
-            background: #f8fafc;
-            border: 0;
-            border-left: 2px solid #dbe5f2;
-            border-radius: 0 8px 8px 0;
-            margin: 1px 0 9px 16px;
-            padding: 4px 5px 4px 9px;
-        }
-        section[data-testid="stSidebar"] .st-key-nav-sub-data [data-testid="stVerticalBlock"],
-        section[data-testid="stSidebar"] .st-key-nav-sub-network [data-testid="stVerticalBlock"] {
-            gap: 2px !important;
-        }
-        section[data-testid="stSidebar"] .st-key-nav-sub-data .stButton > button,
-        section[data-testid="stSidebar"] .st-key-nav-sub-network .stButton > button {
-            min-height: 35px !important;
-            width: 100% !important;
-            display: flex !important;
-            align-items: center !important;
-            justify-content: flex-start !important;
-            text-align: left !important;
-            padding: 6px 9px !important;
-            border: 0 !important;
-            border-radius: 6px !important;
-            background: transparent !important;
-            color: #526176 !important;
-            font-size: 12.5px !important;
-            font-weight: 500 !important;
-            box-shadow: none !important;
-            transition: background .14s ease, color .14s ease;
-        }
-        section[data-testid="stSidebar"] .st-key-nav-sub-data .stButton > button:hover,
-        section[data-testid="stSidebar"] .st-key-nav-sub-network .stButton > button:hover {
-            background: #edf3ff !important;
-            color: #1d4ed8 !important;
-        }
-        /* Halaman aktif ditandai lembut, bukan blok biru pekat. */
-        section[data-testid="stSidebar"] .st-key-nav-sub-data .stButton > button[kind="primary"],
-        section[data-testid="stSidebar"] .st-key-nav-sub-network .stButton > button[kind="primary"] {
-            background: #e8f0ff !important;
-            color: #1d4ed8 !important;
-            font-weight: 700 !important;
-            box-shadow: inset 2px 0 0 #1d4ed8 !important;
-        }
-        section[data-testid="stSidebar"] .st-key-nav-sub-data .stButton > button > div,
-        section[data-testid="stSidebar"] .st-key-nav-sub-network .stButton > button > div,
-        section[data-testid="stSidebar"] .st-key-nav-sub-data .stButton > button p,
-        section[data-testid="stSidebar"] .st-key-nav-sub-network .stButton > button p {
-            width: 100% !important;
-            text-align: left !important;
-            justify-content: flex-start !important;
-            margin: 0 !important;
-        }
-        </style>
-        """,
-        unsafe_allow_html=True,
-    )
-    st.markdown(
-        "<div style='height:1px;background:#e2e8f0;margin:0 0 13px;'></div>",
-        unsafe_allow_html=True,
-    )
-    st.caption("MENU UTAMA")
+    if sidebar_ringkas:
+        st.markdown(
+            f'<div class="dm-rail-logo">{DM_BRAND_MARK.strip()}</div>',
+            unsafe_allow_html=True,
+        )
+
+    # Gunakan tombol sendiri agar sidebar tidak pernah tersembunyi sepenuhnya.
+    with st.container(key="dm-sidebar-toggle"):
+        if st.button(
+            "☰" if sidebar_ringkas else "‹  Tutup sidebar",
+            key="dm_sidebar_toggle_button",
+            help="Buka sidebar" if sidebar_ringkas else "Ringkas sidebar",
+            use_container_width=True,
+        ):
+            st.session_state["sidebar_ringkas"] = not sidebar_ringkas
+            st.rerun()
+
+    if not sidebar_ringkas:
+        st.caption("MENU UTAMA")
 
     # Tombol menu utama mengatur kelompok aktif. Isi submenu memakai expander
     # native yang memiliki transisi buka/tutup bawaan Streamlit.
     with st.container(key="nav-main-data"):
-        if st.button("📂  Data Searching", key="toggle_data_searching", use_container_width=True):
-            st.session_state["menu_terbuka"] = (
-                "" if st.session_state["menu_terbuka"] == "Data Searching" else "Data Searching"
-            )
+        if st.button(
+            "📂" if sidebar_ringkas else "📂  Data Searching",
+            key="toggle_data_searching",
+            help="Buka Data Searching" if sidebar_ringkas else None,
+            type="primary" if sidebar_ringkas and st.session_state["halaman_navigasi"] not in halaman_network else "secondary",
+            use_container_width=True,
+        ):
+            if sidebar_ringkas:
+                st.session_state["sidebar_ringkas"] = False
+                st.session_state["menu_terbuka"] = "Data Searching"
+            else:
+                st.session_state["menu_terbuka"] = (
+                    "" if st.session_state["menu_terbuka"] == "Data Searching" else "Data Searching"
+                )
             st.rerun()
 
-    with st.container(key="nav-expander-data"):
-        with st.expander(
-            "Submenu Data Searching",
-            expanded=st.session_state["menu_terbuka"] == "Data Searching",
-        ):
-            with st.container(key="nav-sub-data"):
-                for label, nama_halaman, key in [
-                    ("Kelola Data Migrasi ONU", "Kelola Data Migrasi ONU", "nav_kelola_migrasi"),
-                    ("Search Migrasi ONU", "Search Migrasi ONU", "nav_search_migrasi"),
-                ]:
-                    marker = "●" if st.session_state["halaman_navigasi"] == nama_halaman else "○"
-                    if st.button(
-                        f"{marker}  {label}",
-                        key=key,
-                        use_container_width=True,
-                        type="primary" if st.session_state["halaman_navigasi"] == nama_halaman else "secondary",
-                    ):
-                        st.session_state["halaman_navigasi"] = nama_halaman
-                        st.session_state["menu_terbuka"] = "Data Searching"
-                        st.rerun()
+    if not sidebar_ringkas:
+        with st.container(key="nav-expander-data"):
+            with st.expander(
+                "Submenu Data Searching",
+                expanded=st.session_state["menu_terbuka"] == "Data Searching",
+            ):
+                with st.container(key="nav-sub-data"):
+                    for label, nama_halaman, key in [
+                        ("Kelola Data Migrasi ONU", "Kelola Data Migrasi ONU", "nav_kelola_migrasi"),
+                        ("Search Migrasi ONU", "Search Migrasi ONU", "nav_search_migrasi"),
+                    ]:
+                        marker = "●" if st.session_state["halaman_navigasi"] == nama_halaman else "○"
+                        if st.button(
+                            f"{marker}  {label}",
+                            key=key,
+                            use_container_width=True,
+                            type="primary" if st.session_state["halaman_navigasi"] == nama_halaman else "secondary",
+                        ):
+                            st.session_state["halaman_navigasi"] = nama_halaman
+                            st.session_state["menu_terbuka"] = "Data Searching"
+                            st.rerun()
 
     with st.container(key="nav-main-network"):
-        if st.button("🌐  Network Management", key="toggle_network_management", use_container_width=True):
-            st.session_state["menu_terbuka"] = (
-                "" if st.session_state["menu_terbuka"] == "Network Management" else "Network Management"
-            )
+        if st.button(
+            "🌐" if sidebar_ringkas else "🌐  Network Management",
+            key="toggle_network_management",
+            help="Buka Network Management" if sidebar_ringkas else None,
+            type="primary" if sidebar_ringkas and st.session_state["halaman_navigasi"] in halaman_network else "secondary",
+            use_container_width=True,
+        ):
+            if sidebar_ringkas:
+                st.session_state["sidebar_ringkas"] = False
+                st.session_state["menu_terbuka"] = "Network Management"
+            else:
+                st.session_state["menu_terbuka"] = (
+                    "" if st.session_state["menu_terbuka"] == "Network Management" else "Network Management"
+                )
             st.rerun()
 
-    with st.container(key="nav-expander-network"):
-        with st.expander(
-            "Submenu Network Management",
-            expanded=st.session_state["menu_terbuka"] == "Network Management",
-        ):
-            with st.container(key="nav-sub-network"):
-                for index, nama_halaman in enumerate(halaman_network):
-                    marker = "●" if st.session_state["halaman_navigasi"] == nama_halaman else "○"
-                    if st.button(
-                        f"{marker}  {nama_halaman}",
-                        key=f"nav_network_{index}",
-                        use_container_width=True,
-                        type="primary" if st.session_state["halaman_navigasi"] == nama_halaman else "secondary",
-                    ):
-                        st.session_state["halaman_navigasi"] = nama_halaman
-                        st.session_state["menu_terbuka"] = "Network Management"
-                        st.rerun()
+    if not sidebar_ringkas:
+        with st.container(key="nav-expander-network"):
+            with st.expander(
+                "Submenu Network Management",
+                expanded=st.session_state["menu_terbuka"] == "Network Management",
+            ):
+                with st.container(key="nav-sub-network"):
+                    for index, nama_halaman in enumerate(halaman_network):
+                        marker = "●" if st.session_state["halaman_navigasi"] == nama_halaman else "○"
+                        if st.button(
+                            f"{marker}  {nama_halaman}",
+                            key=f"nav_network_{index}",
+                            use_container_width=True,
+                            type="primary" if st.session_state["halaman_navigasi"] == nama_halaman else "secondary",
+                        ):
+                            st.session_state["halaman_navigasi"] = nama_halaman
+                            st.session_state["menu_terbuka"] = "Network Management"
+                            st.rerun()
 
-    st.markdown(
-        "<div style='height:1px;background:#e2e8f0;margin:13px 0 8px;'></div>",
-        unsafe_allow_html=True,
-    )
+    if not sidebar_ringkas:
+        st.markdown(
+            "<div style='height:1px;background:#e2e8f0;margin:13px 0 8px;'></div>",
+            unsafe_allow_html=True,
+        )
 
 halaman = st.session_state["halaman_navigasi"]
 
